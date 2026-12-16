@@ -1,0 +1,121 @@
+/* =========================================
+   base.css : 색, 글꼴, 공통 버튼 등 모든 화면이 함께 쓰는 스타일
+   ========================================= */
+
+:root {
+  /* 배경과 면 */
+  --bg: #0b0e14;
+  --surface: #121722;
+  --surface-2: #161b26;
+  --line: #1f2635;
+  --line-soft: #161c28;
+
+  /* 글자 */
+  --text: #eef2f8;
+  --text-muted: #8b95a7;
+  --text-disabled: #7d879a;
+
+  /* 강조색 (농구공 주황) */
+  --accent: #ff8a3d;
+  --accent-hover: #ffb27a;
+  --accent-ink: #1a0e05;
+  --accent-shadow: #4a1e05;
+
+  /* 희귀도 색 (v0.3부터 사용) */
+  --rarity-common: #9aa4b5;
+  --rarity-rare: #4c8dff;
+  --rarity-epic: #b36bff;
+  --rarity-legendary: #ffb020;
+  --rarity-mythic: #ff4d6d;
+
+  /* 글꼴 */
+  --font-body: 'Noto Sans KR', system-ui, sans-serif;
+  --font-title: 'Black Han Sans', 'Noto Sans KR', sans-serif;
+  --font-pixel: 'Silkscreen', ui-monospace, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+/* 키보드로 이동할 때 현재 위치가 잘 보이도록 */
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- 공통 메뉴 버튼 ---------- */
+.menu-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 60px;
+  padding: 0 20px;
+  border: 2px solid #000;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 700;
+  text-align: left;
+  box-shadow: 4px 4px 0 #000;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+
+.menu-button:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 #000;
+}
+
+/* 아직 만들지 않은 기능: 누를 수 없고 "준비 중" 표시 */
+.menu-button:disabled {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.menu-button__tag {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ---------- 작은 정보 칩 ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--text-disabled);
+  font-size: 13px;
+}
+
+.pixel {
+  font-family: var(--font-pixel);
+}

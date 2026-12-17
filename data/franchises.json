@@ -11,5 +11,8 @@
   {"teamId": "BOS", "city": "BOSTON", "color": "#007A33", "trim": "#FFFFFF"},
   {"teamId": "DET", "city": "DETROIT", "color": "#C8102E", "trim": "#1D42BA"},
   {"teamId": "DEN", "city": "DENVER", "color": "#0E2240", "trim": "#FEC524"},
-  {"teamId": "PHI", "city": "PHILADELPHIA", "color": "#006BB6", "trim": "#ED174C"}
+  {"teamId": "PHI", "city": "PHILADELPHIA", "color": "#006BB6", "trim": "#ED174C"},
+  {"teamId": "CLE", "city": "CLEVELAND", "color": "#860038", "trim": "#FDBB30"},
+  {"teamId": "TOR", "city": "TORONTO", "color": "#CE1141", "trim": "#000000"},
+  {"teamId": "ORL", "city": "ORLANDO", "color": "#0077C0", "trim": "#C4CED4"}
 ]

@@ -271,7 +271,7 @@ button:hover > .card {
 
 .card-detail__facts {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 8px;
   margin: 0 0 20px;
 }
@@ -402,6 +402,56 @@ button:hover > .card {
   color: var(--text-muted);
 }
 
+.other-seasons {
+  margin-top: 20px;
+}
+
+.other-seasons__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.other-season {
+  --rarity: var(--rarity-common);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 2px solid var(--line);
+  border-left: 4px solid var(--rarity);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.other-season:hover { border-color: var(--rarity); }
+.other-season--rare { --rarity: var(--rarity-rare); }
+.other-season--epic { --rarity: var(--rarity-epic); }
+.other-season--legendary { --rarity: var(--rarity-legendary); }
+.other-season--mythic { --rarity: var(--rarity-mythic); }
+
+.other-season__ovr {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--rarity);
+}
+
+.other-season__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.other-season__text span { color: var(--text-muted); }
+
 .card-detail__note {
   margin: 8px 0 0;
   font-size: 12px;
@@ -413,6 +463,7 @@ button:hover > .card {
   .card-detail { flex-direction: column; gap: 20px; padding: 20px 16px; }
   .card-detail .card--lg { font-size: 11px; }
   .card-detail__facts { grid-template-columns: repeat(2, 1fr); }
+  .other-seasons__list { grid-template-columns: 1fr; }
   .stat-groups { grid-template-columns: 1fr; }
   .card-detail__title { font-size: 26px; }
 }

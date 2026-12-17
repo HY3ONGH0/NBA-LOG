@@ -1,0 +1,23 @@
+{
+  "levelCapBase": 10,
+  "levelCapPerBreakthrough": 5,
+  "maxBreakthrough": 5,
+  "expCurve": { "base": 100, "perLevel": 20 },
+  "training": { "shardCost": 10, "exp": 60 },
+  "statBonusPerLevel": 0.25,
+  "statBonusPerBreakthrough": 1,
+  "breakthroughCosts": [
+    { "dupes": 1, "shard": 20 },
+    { "dupes": 1, "shard": 40 },
+    { "dupes": 2, "shard": 80 },
+    { "dupes": 2, "shard": 150 },
+    { "dupes": 3, "shard": 300 }
+  ],
+  "potential": { "unlockAtBreakthrough": 3, "topStats": 3, "bonus": 2 },
+  "ex": { "shardCost": 500, "statBonus": 2 },
+  "stages": [
+    { "id": "base", "label": "BASE", "fromBreakthrough": 0 },
+    { "id": "holo", "label": "HOLO", "fromBreakthrough": 1 },
+    { "id": "prism", "label": "PRISM", "fromBreakthrough": 3 }
+  ]
+}

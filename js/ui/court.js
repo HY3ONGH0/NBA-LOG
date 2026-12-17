@@ -1,40 +1,75 @@
 // =========================================
 // court.js : 경기 화면의 반코트 + 도트 선수 10명 + 공
 // 공격 팀은 오른쪽 골대를 향해 서고, 수비 팀은 그 앞을 막는다.
+// v1.06: 선수는 엔진이 정한 자리(match.spots)에 서고, 오픈인 선수에게는 OPEN 표시가 붙는다.
 // =========================================
 import { el } from './dom.js';
 import { createSprite } from './sprite.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-// 공격 위치 (코트 너비 · 높이에 대한 %)
-const OFFENSE_SPOTS = {
-  PG: { x: 58, y: 44 },
-  SG: { x: 74, y: 8 },
-  SF: { x: 76, y: 76 },
-  PF: { x: 86, y: 62 },
-  C: { x: 86, y: 22 }
+// v1.06부터 공격 선수 자리는 data/match.json의 court.zones에서 온다. (x · y = 코트 너비 · 높이 %, 선수 머리 위치)
+// 자리 정보가 없을 때(예전 상태)만 쓰는 기본 자리
+const FALLBACK_SPOTS = {
+  PG: { x: 60, y: 36 },
+  SG: { x: 70, y: 4 },
+  SF: { x: 70, y: 66 },
+  PF: { x: 88, y: 54 },
+  C: { x: 88, y: 18 }
 };
-export const PAINT_SPOT = { x: 84, y: 42 }; // 돌파에 성공하면 이 자리로
+export const PAINT_SPOT = { x: 88, y: 41 }; // 돌파에 성공하면 이 자리로 (골밑 자리의 손 위치)
 export const LAYUP_SPOT = { x: 91, y: 46 }; // 레이업 올라가는 자리 (애니메이션용, v1.05)
 export const RIM_SPOT = { x: 96, y: 50 }; // 골대 (코트 선 SVG의 림 위치와 같다)
-const DEFENSE_SHIFT = { x: 5, y: 6 };
+const RIM_TOKEN = { x: 93, y: 38 };       // 수비수가 지키는 쪽 (림 앞, 선수 머리 기준)
+const OPEN_BADGES = { '-1': { text: 'TIGHT', tone: 'tight' }, 1: { text: 'OPEN', tone: 'open' }, 2: { text: 'WIDE OPEN', tone: 'wide' } };
+
+/**
+ * 선수 10명의 화면 자리 (v1.06)
+ * 수비수는 공격수와 림 사이에 서고, 공격수가 오픈일수록 멀리 떨어져 있다.
+ * @returns {{ offense: Object<string,{x:number,y:number}>, defense: Object<string,{x:number,y:number}> }}
+ */
+export function courtLayout(match, rules) {
+  const zones = rules?.court?.zones ?? {};
+  const gaps = rules?.court?.defenseGap ?? {};
+  const offense = {};
+  const defense = {};
+  for (const slot of Object.keys(match.teams[match.offense].roster)) {
+    const zone = zones[match.spots?.[slot]];
+    const spot = zone ? { x: zone.x, y: zone.y } : FALLBACK_SPOTS[slot] ?? { x: 70, y: 40 };
+    offense[slot] = spot;
+    const gap = gaps[String(match.open?.[slot] ?? 0)] ?? 0.2;
+    const dx = RIM_TOKEN.x - spot.x;
+    const dy = RIM_TOKEN.y - spot.y;
+    // 골밑처럼 림에 아주 가까우면 옆에 붙어 선다
+    const near = Math.hypot(dx, dy) < 8;
+    defense[slot] = {
+      x: Math.min(97, near ? spot.x + 4 : spot.x + dx * gap + 2),
+      y: Math.min(80, near ? spot.y + 6 : spot.y + dy * gap + 4)
+    };
+  }
+  return { offense, defense };
+}
 
 /**
  * @param {object} match
+ * @param {object} rules - data/match.json (선수 자리 · 오픈 정도를 그릴 때 씀)
  */
-export function createCourt(match) {
-  const court = el('div', { className: 'court', attrs: { role: 'img', 'aria-label': describeCourt(match) } }, [createCourtLines()]);
+export function createCourt(match, rules) {
+  const court = el('div', { className: 'court', attrs: { role: 'img', 'aria-label': describeCourt(match, rules) } }, [createCourtLines()]);
   const offense = match.offense;
   const defense = offense === 'home' ? 'away' : 'home';
+  const layout = courtLayout(match, rules);
 
   watchCourtSize(court);
-  for (const [slot, spot] of Object.entries(OFFENSE_SPOTS)) {
+  for (const slot of Object.keys(layout.offense)) {
     const hasBall = slot === match.ball;
-    const offenseSpot = hasBall && match.inPaint ? PAINT_SPOT : spot;
-    court.append(createToken(match.teams[offense], slot, offenseSpot, hasBall));
-    const defenseSpot = { x: offenseSpot.x + DEFENSE_SHIFT.x, y: Math.min(80, offenseSpot.y + DEFENSE_SHIFT.y) };
-    court.append(createToken(match.teams[defense], slot, defenseSpot, false));
+    court.append(createToken(match.teams[defense], slot, layout.defense[slot], false));
+    const token = createToken(match.teams[offense], slot, layout.offense[slot], hasBall);
+    const badge = OPEN_BADGES[match.open?.[slot] ?? 0];
+    if (badge && !match.finished) {
+      token.append(el('span', { className: `token__open token__open--${badge.tone}`, text: badge.text }));
+    }
+    court.append(token);
   }
   return court;
 }
@@ -67,10 +102,12 @@ function createToken(team, slot, spot, hasBall) {
   return token;
 }
 
-function describeCourt(match) {
+function describeCourt(match, rules) {
   const team = match.teams[match.offense];
   const holder = team.roster[match.ball].player.nameKo;
-  return `${team.nameKo ?? team.name} 공격 · ${holder} 공 소유${match.inPaint ? ' · 골밑' : ''}`;
+  const zone = rules?.court?.zones?.[match.spots?.[match.ball]];
+  const open = Object.entries(match.open ?? {}).filter(([, level]) => level > 0).map(([slot]) => team.roster[slot].player.nameKo);
+  return `${team.nameKo ?? team.name} 공격 · ${holder} ${zone ? zone.label : ''} 공 소유${open.length ? ` · 오픈: ${open.join(', ')}` : ''}`;
 }
 
 function createCourtLines() {

@@ -7,7 +7,11 @@
 //   보정 합계는 ±25를 넘지 않고, 최종 확률은 5% ~ 95%
 // 화면에 보이는 확률(breakdown 포함)과 판정에 쓰는 확률은 모두 이 파일 하나에서 나온다.
 // 숫자는 모두 data/match.json의 probability에 있다.
+// v1.06: 코트 위 자리(area)에 따라 할 수 있는 슛이 달라지고, 수비와의 거리(오픈)가 확률에 들어간다.
+//        전술(픽앤롤 등)도 같은 방식으로 확률을 계산한다.
 // =========================================
+import { areaOf, openInfo } from './movement.js';
+import { TACTIC_IDS, pickPartner } from './tactics.js';
 
 /**
  * 지금 공을 가진 선수가 할 수 있는 행동 목록.
@@ -18,14 +22,14 @@
 export function getActionOptions(match, rules) {
   const ctx = createContext(match, rules);
   const lastAction = match.actionsUsed >= rules.maxActions - 1; // 마지막 행동은 슛만
+  const area = areaOf(match, rules, match.ball);
+  const allowed = rules.court.actionsByArea[area];
   const options = [];
 
   for (const id of ['three', 'mid', 'drive', 'layup', 'dunk']) {
     const option = computeOption(id, ctx);
-    if ((id === 'three' || id === 'mid') && match.inPaint) disable(option, '골밑에서는 레이업 · 덩크');
-    if ((id === 'layup' || id === 'dunk') && !match.inPaint) disable(option, '돌파 성공 후 가능');
+    if (!allowed.includes(id)) disable(option, AREA_REASONS[area][id] ?? '이 자리에서는 못 해요');
     if (id === 'dunk' && ctx.handler.stats.DUNK < ctx.table.actions.dunk.minStat) disable(option, '덩크 능력치 부족');
-    if (id === 'drive' && match.inPaint) disable(option, '이미 골밑');
     if (id === 'drive' && lastAction) disable(option, '공격 시간 부족 · 슛만 가능');
     options.push(option);
   }
@@ -36,8 +40,24 @@ export function getActionOptions(match, rules) {
     if (lastAction) disable(option, '공격 시간 부족 · 슛만 가능');
     options.push(option);
   }
+
+  // 전술 (v1.06)
+  for (const id of TACTIC_IDS) {
+    const option = computePlay(id, ctx);
+    if (area === 'rim') disable(option, '골밑에서는 슛');
+    if (lastAction) disable(option, '공격 시간 부족 · 슛만 가능');
+    options.push(option);
+  }
   return options;
 }
+
+// 자리 때문에 못 하는 행동의 이유
+const AREA_REASONS = {
+  three: { layup: '골밑(림 앞)에서만', dunk: '골밑(림 앞)에서만' },
+  mid: { three: '3점 라인 안쪽이에요', layup: '골밑(림 앞)에서만', dunk: '골밑(림 앞)에서만' },
+  post: { three: '골밑 옆이라 3점 불가', layup: '림 앞까지 들어가야 해요', dunk: '림 앞까지 들어가야 해요' },
+  rim: { three: '골밑에서는 레이업 · 덩크', mid: '골밑에서는 레이업 · 덩크', drive: '이미 골밑' }
+};
 
 /** 계산에 필요한 것들을 한곳에 모은다 */
 function createContext(match, rules) {
@@ -49,6 +69,7 @@ function createContext(match, rules) {
     rules,
     table: rules.probability,
     team,
+    defenseTeam,
     handler: team.roster[match.ball],
     defender: defenseTeam.roster[match.ball], // 같은 포지션 선수가 막는다
     rimProtector: findRimProtector(defenseTeam)
@@ -92,18 +113,69 @@ function computeOption(id, ctx, target = null) {
     modifiers.push({ kind: 'position', label: fit === 'sub' ? '부 포지션' : '포지션 밖', value: table.positionFit[fit] });
   }
 
-  // 4) 상황 보정
+  // 4) 수비와의 거리 (v1.06): 공 가진 선수 / 패스면 받는 선수
+  const openSlot = id === 'pass' ? target : match.ball;
+  const open = openInfo(match, rules, openSlot);
+  const openValue = id === 'pass' ? open.pass : id === 'drive' ? open.drive : open.shot;
+  if (openValue) {
+    const who = id === 'pass' ? `받는 선수 ${open.label}` : open.label;
+    modifiers.push({ kind: openValue > 0 ? 'open' : 'tight', label: who, value: openValue });
+  }
+
+  // 5) 상황 보정
   if ((id === 'three' || id === 'mid') && match.lastPasser) {
     modifiers.push({ kind: 'situation', label: '패스 직후 (캐치 앤 슛)', value: table.catchAndShoot });
   }
-  if ((id === 'layup' || id === 'dunk') && match.inPaint && match.offensiveRebounds === 0) {
+  if ((id === 'layup' || id === 'dunk') && match.lastMove === 'drive') {
     modifiers.push({ kind: 'situation', label: '돌파 성공 후 마무리', value: table.driveFinish });
   }
   if (id !== 'pass' && id !== 'drive' && match.actionsUsed >= rules.maxActions - 1) {
     modifiers.push({ kind: 'situation', label: '공격 시간 압박', value: table.lastActionPressure });
   }
 
-  // 5) 보정 합계는 ±한도 안에서
+  // 6) 보정 합계는 ±한도 안에서
+  return finishOption({ id, kind: id === 'drive' ? 'drive' : id === 'pass' ? 'pass' : 'shot', label: def.label, points: rules.points[id] ?? 0, base, breakdown, modifiers, table, target, ctx });
+}
+
+/**
+ * 전술 하나의 확률 (v1.06)
+ * 기본 = base + (공 가진 선수 능력치-75) x perPoint + (파트너 능력치-75) x partner.perPoint
+ * 보정 = 수비 능력치, 포지션
+ */
+function computePlay(id, ctx) {
+  const { match, rules, table, handler, team } = ctx;
+  const tactic = rules.tactics[id];
+  const partnerSlot = pickPartner(match, tactic);
+  const partner = partnerSlot ? team.roster[partnerSlot] : null;
+  const breakdown = [];
+
+  const handlerValue = average(tactic.stat.map((key) => handler.stats[key]));
+  let base = tactic.base + (handlerValue - table.statCenter) * tactic.perPoint;
+  let baseLabel = `기본 ${tactic.base} · ${tactic.stat.map(labelOf).join('+')} ${Math.round(handlerValue)}`;
+  if (partner) {
+    const partnerValue = average(tactic.partner.stat.map((key) => partner.stats[key]));
+    base += (partnerValue - table.statCenter) * tactic.partner.perPoint;
+    baseLabel += ` · ${partner.player.nameKo} ${tactic.partner.stat.map(labelOf).join('+')} ${Math.round(partnerValue)}`;
+  }
+  breakdown.push({ kind: 'base', label: `${baseLabel} → ${round1(base)}`, value: round1(base) });
+
+  const modifiers = [];
+  const defenseSlot = tactic.defense.who === 'partner' && partnerSlot ? partnerSlot : match.ball;
+  const defender = ctx.defenseTeam.roster[defenseSlot];
+  const defValue = defender.stats[tactic.defense.stat];
+  modifiers.push({ kind: 'defense', label: `수비 ${defender.player.nameKo} ${labelOf(tactic.defense.stat)} ${defValue}`, value: -(defValue - table.statCenter) * tactic.defense.factor });
+  const fit = getFit(handler.player, match.ball);
+  if (table.positionFit[fit]) modifiers.push({ kind: 'position', label: fit === 'sub' ? '부 포지션' : '포지션 밖', value: table.positionFit[fit] });
+
+  const option = finishOption({ id, kind: 'play', label: tactic.label, points: 0, base, breakdown, modifiers, table, target: partnerSlot ?? null, ctx });
+  option.label = partner ? `${tactic.label} · ${partner.player.nameKo}` : tactic.label;
+  option.playLabel = tactic.label;
+  option.desc = tactic.desc;
+  if (partnerSlot === undefined) disable(option, '조건에 맞는 동료가 없어요');
+  return option;
+}
+
+function finishOption({ id, kind, label, points, base, breakdown, modifiers, table, target, ctx }) {
   const rawTotal = modifiers.reduce((sum, m) => sum + m.value, 0);
   const modifierTotal = Math.max(-table.modifierLimit, Math.min(table.modifierLimit, rawTotal));
   for (const m of modifiers) breakdown.push({ ...m, value: round1(m.value) });
@@ -114,9 +186,9 @@ function computeOption(id, ctx, target = null) {
   const prob = Math.round(Math.max(table.min, Math.min(table.max, base + modifierTotal)));
   const option = {
     id,
-    kind: id === 'drive' ? 'drive' : id === 'pass' ? 'pass' : 'shot',
-    label: def.label,
-    points: rules.points[id] ?? 0,
+    kind,
+    label,
+    points,
     prob,
     base: round1(base),
     modifierTotal: round1(modifierTotal),
@@ -126,9 +198,13 @@ function computeOption(id, ctx, target = null) {
   };
   if (target) {
     option.target = target;
-    option.label = `패스 → ${ctx.team.roster[target].player.nameKo}`;
+    if (kind === 'pass') option.label = `패스 → ${ctx.team.roster[target].player.nameKo}`;
   }
   return option;
+}
+
+function average(values) {
+  return values.reduce((a, b) => a + b, 0) / values.length;
 }
 
 function getFit(player, slot) {

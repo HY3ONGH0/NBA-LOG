@@ -5,6 +5,9 @@
 // =========================================
 import { createRng, hashSeed } from '../core/rng.js';
 import { getActionOptions, clamp } from './probability.js';
+import { applyFormation, applySpot, setOpen, moveOffBall, applyCollapse } from './movement.js';
+import { applyPlayFail } from './tactics.js';
+import { setUpPossession, applySuccess } from './possession.js';
 
 const SIDES = ['home', 'away'];
 
@@ -22,7 +25,7 @@ export function createMatch(teams, rules, seed) {
       box[side][slot] = { pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ast: 0, reb: 0, tov: 0 };
     }
   }
-  return {
+  const match = {
     seed,
     teams,
     period: 1,
@@ -35,6 +38,9 @@ export function createMatch(teams, rules, seed) {
     actionsUsed: 0,
     inPaint: false,
     lastPasser: null,
+    lastMove: null,        // 바로 전 행동: 'pass' | 'drive' | 'play' | 'rebound' (v1.06)
+    spots: {},             // 공격 팀 선수의 코트 위 자리 (v1.06, movement.js)
+    open: {},              // 공격 팀 선수의 오픈 정도 -1 ~ 2 (v1.06)
     score: { home: 0, away: 0 },
     box,
     log: [],
@@ -42,6 +48,8 @@ export function createMatch(teams, rules, seed) {
     lastEvent: null,
     finished: false
   };
+  setUpPossession(match, rules);
+  return match;
 }
 
 /** 이번 쿼터(연장)의 전체 공격 수 (두 팀 합) */
@@ -76,7 +84,10 @@ export function takeAction(match, choice, rules) {
   const rng = createRng(hashSeed(match.seed, match.actionNo, option.id, option.target ?? ''));
   const roll = rng.next() * 100;
   const success = roll < option.prob;
+  const moveRng = createRng(hashSeed(match.seed, match.actionNo, 'move'));
   const next = cloneMatch(match);
+  // v1.05 이전에 저장된 경기 중간 상태에는 자리 정보가 없다
+  if (!next.spots || !Object.keys(next.spots).length) applyFormation(next, rules);
   next.actionNo += 1;
   next.choices.push({ id: option.id, target: option.target ?? null });
   const side = next.offense;
@@ -88,10 +99,9 @@ export function takeAction(match, choice, rules) {
 
   if (option.kind === 'pass') {
     if (success) {
-      addLog(next, rules, `${name} → ${team.roster[option.target].player.nameKo} 패스`, 'info', dice, { kind: 'pass', actor, target: option.target, success: true });
-      next.lastPasser = next.ball;
-      next.ball = option.target;
-      next.actionsUsed += 1;
+      applySuccess(next, rules, option);
+      const moved = moveOffBall(next, rules, moveRng);
+      addLog(next, rules, `${name} → ${team.roster[option.target].player.nameKo} 패스`, 'info', dice, { kind: 'pass', actor, target: option.target, success: true, moved });
     } else {
       next.box[side][next.ball].tov += 1;
       addLog(next, rules, `${name} 패스 실패 · 턴오버`, 'bad', dice, { kind: 'pass', actor, target: option.target, success: false });
@@ -102,14 +112,39 @@ export function takeAction(match, choice, rules) {
 
   if (option.kind === 'drive') {
     if (success) {
-      addLog(next, rules, `${name} 돌파 성공 · 골밑 진입`, 'info', dice, { kind: 'drive', actor, success: true });
-      next.inPaint = true;
-      next.lastPasser = null;
-      next.actionsUsed += 1;
+      applySuccess(next, rules, option);
+      const moved = moveOffBall(next, rules, moveRng);
+      applyCollapse(next, rules, moveRng); // 수비가 골밑으로 몰리면 밖이 빈다
+      addLog(next, rules, `${name} 돌파 성공 · 골밑 진입`, 'info', dice, { kind: 'drive', actor, success: true, moved });
     } else {
       next.box[side][next.ball].tov += 1;
       addLog(next, rules, `${name} 돌파 실패 · 공을 빼앗김`, 'bad', dice, { kind: 'drive', actor, success: false });
       endPossession(next, rules);
+    }
+    return next;
+  }
+
+  if (option.kind === 'play') {
+    const tactic = rules.tactics[option.id];
+    const partner = option.target ?? null;
+    const who = partner ? `${name} · ${team.roster[partner].player.nameKo}` : name;
+    const event = { kind: 'play', play: option.id, label: tactic.label, actor, partner, success, text: success ? tactic.success.text : tactic.fail.text };
+    if (success) {
+      applySuccess(next, rules, option);
+      const moved = moveOffBall(next, rules, moveRng, [partner, actor]);
+      addLog(next, rules, `${tactic.label} (${who}) · ${tactic.success.text}`, 'info', dice, { ...event, moved });
+      return next;
+    }
+    const turnover = applyPlayFail(next, rules, option);
+    addLog(next, rules, `${tactic.label} (${who}) 실패 · ${tactic.fail.text}`, 'bad', dice, { ...event, turnover });
+    if (turnover) {
+      next.box[side][partner ?? actor].tov += 1;
+      endPossession(next, rules);
+    } else {
+      next.actionsUsed += 1;
+      next.lastMove = 'play';
+      next.lastPasser = null;
+      moveOffBall(next, rules, moveRng, [actor]);
     }
     return next;
   }
@@ -156,8 +191,11 @@ function resolveRebound(match, rules, rng) {
   if (side === offense) {
     addLog(match, rules, `${name} 공격 리바운드!`, 'info', null, { kind: 'rebound', side, actor: slot, offensive: true });
     match.ball = slot;
+    applySpot(match, slot, 'rim');
+    setOpen(match, slot, 0);
     match.inPaint = true;
     match.lastPasser = null;
+    match.lastMove = 'rebound';
     match.actionsUsed = rules.maxActions - 1; // 한 번 더 슛할 기회
     match.offensiveRebounds += 1;
   } else {
@@ -187,9 +225,13 @@ function endPossession(match, rules) {
   match.actionsUsed = 0;
   match.inPaint = false;
   match.lastPasser = null;
+  match.lastMove = null;
   match.offensiveRebounds = 0;
 
-  if (match.periodPossessions < getPeriodLength(match, rules)) return;
+  if (match.periodPossessions < getPeriodLength(match, rules)) {
+    setUpPossession(match, rules);
+    return;
+  }
 
   // 쿼터 끝
   const tied = match.score.home === match.score.away;
@@ -204,7 +246,9 @@ function endPossession(match, rules) {
   // 홀수 쿼터는 홈, 짝수 쿼터는 원정이 먼저 공격
   match.offense = match.period % 2 === 1 ? 'home' : 'away';
   addLog(match, rules, `${label} 종료 · ${match.score.home}-${match.score.away}${match.period > rules.periods ? ' · 연장전!' : ''}`, 'end', null, { kind: 'period', label, overtime: match.period > rules.periods });
+  setUpPossession(match, rules);
 }
+
 
 /**
  * 기록 한 줄. event는 화면 애니메이션용 정보 (v1.05)
@@ -239,13 +283,14 @@ export function formatClock(seconds) {
 }
 
 function cloneMatch(match) {
-  return {
+  const copy = {
     ...match,
     score: { ...match.score },
     box: { home: cloneBox(match.box.home), away: cloneBox(match.box.away) },
     log: [...match.log],
     choices: [...match.choices]
   };
+  return copy;
 }
 
 function cloneBox(box) {

@@ -48,7 +48,7 @@ export function createScoreboard(match, rules) {
 }
 
 // ---------- 지금 상황 ----------
-export function createSituation(match, view) {
+export function createSituation(match, view, rules) {
   const lines = view.recent.map((entry) => el('li', { className: `situation__line tone--${entry.tone}` }, [
     el('span', { className: 'situation__who', text: entry.side === 'home' ? '내 팀' : '상대' }),
     entry.text,
@@ -59,7 +59,10 @@ export function createSituation(match, view) {
   let now;
   if (view.playing) now = view.playingText ?? '결과를 보여 주는 중…';
   else if (match.finished) now = '경기가 끝났어요.';
-  else now = `${withSubjectParticle(holder)} ${match.inPaint ? '골밑에서' : ''} 공을 잡았어요. 무엇을 할까요?`.replace('  ', ' ');
+  else {
+    const zone = rules?.court.zones[match.spots?.[match.ball]];
+    now = `${withSubjectParticle(holder)} ${zone ? `${zone.label}에서 ` : ''}공을 잡았어요. 무엇을 할까요?`;
+  }
   return el('section', { className: `situation${view.playing ? ' situation--playing' : ''}`, attrs: { 'aria-live': 'polite' } }, [
     lines.length ? el('ul', { className: 'situation__lines' }, lines) : null,
     el('div', { className: 'situation__bar' }, [
@@ -94,9 +97,9 @@ export function createActions(match, rules, act, view) {
   const panel = el('div', { className: 'breakdown-slot' }, [createBreakdown(firstEnabled)]);
   const show = (option) => panel.replaceChildren(createBreakdown(option));
   const button = (option) => {
-    const sub = option.disabled ? option.reason : describeOption(option);
+    const sub = option.disabled ? option.reason : describeOption(option, match, rules);
     const b = el('button', {
-      className: `action action--${option.kind}`,
+      className: `action action--${option.kind}${openClass(option, match)}`,
       attrs: {
         type: 'button',
         disabled: option.disabled,
@@ -104,18 +107,23 @@ export function createActions(match, rules, act, view) {
         'aria-label': option.disabled ? `${option.label}: ${option.reason}` : `${option.label}, 성공 확률 ${option.prob}퍼센트`
       }
     }, [
-      el('span', { className: 'action__name', text: option.label }),
+      el('span', { className: 'action__name', text: option.kind === 'play' ? option.playLabel : option.label }),
       el('span', { className: 'action__pct num', text: option.disabled ? '—' : `${option.prob}%` }),
       el('span', { className: 'action__sub', text: sub })
     ]);
     b.addEventListener('click', () => act(option));
     b.addEventListener('mouseenter', () => show(option));
     b.addEventListener('focus', () => show(option));
+    if (option.kind === 'play') b.title = option.desc;
     return b;
   };
   return el('section', { className: `actions${view.playing ? ' actions--busy' : ''}`, attrs: { 'aria-label': '행동', ...(view.playing ? { inert: '' } : {}) } }, [
-    el('div', { className: 'actions__row actions__row--main' }, options.filter((o) => o.kind !== 'pass').map(button)),
+    el('div', { className: 'actions__row actions__row--main' }, options.filter((o) => o.kind === 'shot' || o.kind === 'drive').map(button)),
     el('div', { className: 'actions__row actions__row--pass' }, options.filter((o) => o.kind === 'pass').map(button)),
+    el('div', { className: 'actions__row actions__row--play', attrs: { role: 'group', 'aria-label': '전술' } }, [
+      el('span', { className: 'actions__label', text: '전술' }),
+      ...options.filter((o) => o.kind === 'play').map(button)
+    ]),
     panel
   ]);
 }
@@ -126,10 +134,24 @@ function createAssistButton(assist) {
   return button;
 }
 
-function describeOption(option) {
+function describeOption(option, match, rules) {
   if (option.kind === 'shot') return `성공하면 +${option.points}점`;
   if (option.kind === 'drive') return '성공하면 골밑 · 실패하면 턴오버';
-  return '실패하면 턴오버';
+  if (option.kind === 'play') {
+    const partner = option.target ? match.teams[match.offense].roster[option.target].player.nameKo : null;
+    return partner ? `${partner} · ${option.desc}` : option.desc;
+  }
+  // 패스: 받는 선수가 어디에 있고 얼마나 비어 있는지 (v1.06)
+  const zone = rules.court.zones[match.spots?.[option.target]];
+  const open = rules.openness.levels[String(match.open?.[option.target] ?? 0)];
+  return `${zone ? zone.label : ''} · ${open.label}`;
+}
+
+/** 패스 받을 선수가 오픈이면 버튼에 표시 */
+function openClass(option, match) {
+  if (option.kind !== 'pass') return '';
+  const level = match.open?.[option.target] ?? 0;
+  return level >= 2 ? ' action--wide' : level === 1 ? ' action--open' : '';
 }
 
 // ---------- 공을 가진 선수 ----------

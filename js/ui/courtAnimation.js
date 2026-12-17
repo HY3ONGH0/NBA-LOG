@@ -1,10 +1,11 @@
 // =========================================
-// courtAnimation.js : 코트 위 행동 애니메이션 (v1.05)
+// courtAnimation.js : 코트 위 행동 애니메이션 (v1.05, 움직임 · 전술 v1.06 → courtMotion.js)
 // 기록 한 줄의 event를 보고 공이 날아가고, 선수가 움직이고, 성공 · 실패 배너를 띄운다.
 // 계산 결과(성공 여부)는 엔진이 이미 정했다. 여기서는 보여 주기만 한다.
 // =========================================
 import { el } from './dom.js';
-import { RIM_SPOT, PAINT_SPOT, LAYUP_SPOT } from './court.js';
+import { RIM_SPOT, LAYUP_SPOT } from './court.js';
+import { createMotion } from './courtMotion.js';
 
 // 속도 설정 → 시간 배율 (설정 화면에서 고른다)
 export const SPEED_FACTORS = { normal: 1, fast: 0.5, off: 0 };
@@ -186,26 +187,6 @@ export function createAnimator({ speed = 'normal' } = {}) {
     await Promise.all([jump(other(entry.side), event.target), banner('패스 가로채기!', `${who(entry.side)} 턴오버 · 공수 교대`, 'bad')]);
   }
 
-  async function playDrive(entry, event) {
-    placeBall(handOf(entry.side, event.actor));
-    ensureBall().classList.add('fx-ball--hidden');
-    const paint = spotToPx(PAINT_SPOT);
-    if (event.success) {
-      await Promise.all([
-        moveToken(entry.side, event.actor, paint, 650),
-        moveToken(other(entry.side), event.actor, { x: paint.x + 26, y: paint.y + 18 }, 700)
-      ]);
-      await banner('돌파 성공!', `${who(entry.side)} · 골밑 진입 → 레이업 · 덩크 가능`, 'good');
-      return;
-    }
-    const start = handOf(entry.side, event.actor);
-    const mid = { x: (start.x + paint.x) / 2, y: (start.y + paint.y) / 2 };
-    await moveToken(entry.side, event.actor, mid, 380);
-    ensureBall().classList.remove('fx-ball--hidden');
-    await flyBall(handOf(entry.side, event.actor), handOf(other(entry.side), event.actor), 300, { height: 8 });
-    await Promise.all([jump(other(entry.side), event.actor), banner('스틸!', `${who(entry.side)} 돌파 실패 · 공수 교대`, 'bad')]);
-  }
-
   async function playShot(entry, event) {
     const rim = rimPx();
     const name = SHOT_NAMES[event.action] ?? '슛';
@@ -260,11 +241,14 @@ export function createAnimator({ speed = 'normal' } = {}) {
     }
   }
 
+  const motion = createMotion({ state, run, token, handOf, spotToPx, moveToken, flyBall, placeBall, ensureBall, banner, jump, who, other });
+
   async function playEntry(entry) {
     const event = entry.event;
     if (!event) return;
     if (event.kind === 'pass') await playPass(entry, event);
-    else if (event.kind === 'drive') await playDrive(entry, event);
+    else if (event.kind === 'drive') await motion.playDrive(entry, event);
+    else if (event.kind === 'play') await motion.playTactic(entry, event);
     else if (event.kind === 'shot') await playShot(entry, event);
     else if (event.kind === 'rebound') await playRebound(entry, event);
     else if (event.kind === 'period') await banner(`${event.label} 종료`, event.overtime ? '동점! 연장전으로' : entry.text.split(' · ').slice(1).join(' · '), 'end');
@@ -276,8 +260,11 @@ export function createAnimator({ speed = 'normal' } = {}) {
     get skipping() {
       return state.skipping;
     },
-    /** 이 코트에서 기록 줄들을 차례대로 보여 준다 */
-    async play(court, entries) {
+    /**
+     * 이 코트에서 기록 줄들을 차례대로 보여 주고, 끝나면 선수들이 새 자리로 움직인다 (v1.06)
+     * @param {{ before?: object, after?: object, rules?: object }} [move]
+     */
+    async play(court, entries, move = {}) {
       state.court = court;
       state.ballAt = null;
       if (state.skipping) return;
@@ -286,6 +273,7 @@ export function createAnimator({ speed = 'normal' } = {}) {
         if (state.skipping) break;
         await playEntry(entry);
       }
+      if (move.before) await motion.relocate(move.before, move.after, move.rules);
     },
     /** 남은 연출을 모두 건너뛴다 */
     skip() {

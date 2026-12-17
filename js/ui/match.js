@@ -100,7 +100,7 @@ export function renderMatch({ goTo }) {
       if (!animator.skipping) {
         view.playingText = step.before.offense === 'home' ? '내 팀 공격 결과…' : '상대 팀 공격 중…';
         redraw(step.before);
-        await animator.play(root.querySelector('.court'), step.entries);
+        await animator.play(root.querySelector('.court'), step.entries, { before: step.before, after: step.after, rules });
       }
       view.recent.push(...step.entries);
     }
@@ -120,8 +120,8 @@ export function renderMatch({ goTo }) {
       createScoreboard(match, rules),
       el('div', { className: 'match__body' }, [
         el('div', { className: 'match__main' }, [
-          el('div', { className: 'court-wrap' }, [createCourt(match)]),
-          createSituation(match, view),
+          el('div', { className: 'court-wrap' }, [createCourt(match, rules)]),
+          createSituation(match, view, rules),
           final.finished && !view.playing ? null : createActions(final, rules, act, view)
         ].filter(Boolean)),
         el('aside', { className: 'match__side' }, [

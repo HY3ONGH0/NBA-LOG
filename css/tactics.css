@@ -1,0 +1,88 @@
+/* =========================================
+   tactics.css : 선수 움직임 · 오픈 표시 · 전술 버튼 (v1.06)
+   ========================================= */
+
+/* ----- 코트: 오픈 표시 ----- */
+.token__open {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  z-index: 2;
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  background: rgba(8, 10, 15, 0.85);
+  font-family: var(--font-num);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 12px;
+  white-space: nowrap;
+  transform: translate(-50%, -2px);
+  pointer-events: none;
+}
+
+.token__open--open { color: #5fe39a; }
+.token__open--wide { color: #b6ff7a; box-shadow: 0 0 8px rgba(182, 255, 122, 0.6); animation: open-pulse 1.1s ease-in-out infinite; }
+.token__open--tight { color: #8fa3c4; }
+
+@keyframes open-pulse {
+  50% { box-shadow: 0 0 14px rgba(182, 255, 122, 0.9); }
+}
+
+/* 재생 중에는 오픈 표시를 숨긴다 (움직이는 동안 예전 표시가 남지 않게) */
+.court--playing .token__open { display: none; }
+
+/* 가만히 서 있어도 살짝 들썩인다 (공격 팀만, 선수마다 박자가 다르게) */
+.court:not(.court--playing) .token .sprite { animation: idle-bob 1.4s ease-in-out infinite; }
+.court .token[data-slot='SG'] .sprite { animation-delay: -0.3s; }
+.court .token[data-slot='SF'] .sprite { animation-delay: -0.6s; }
+.court .token[data-slot='PF'] .sprite { animation-delay: -0.9s; }
+.court .token[data-slot='C'] .sprite { animation-delay: -1.2s; }
+
+@keyframes idle-bob {
+  50% { transform: translateY(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .court .token .sprite,
+  .token__open--wide { animation: none; }
+}
+
+/* ----- 행동 버튼: 오픈인 동료에게 패스 ----- */
+.action--open:not(:disabled) { border-color: #5fe39a; }
+.action--wide:not(:disabled) { border-color: #b6ff7a; box-shadow: 3px 3px 0 #000, 0 0 10px rgba(182, 255, 122, 0.35); }
+
+/* ----- 전술 줄 ----- */
+.actions__row--play {
+  grid-template-columns: auto repeat(6, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.actions__label {
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.action--play { min-height: 56px; border-color: #3b4f7a; }
+.action--play:not(:disabled) { border-color: #6fb3ff; }
+.action--play .action__name { font-size: 13px; }
+.action--play .action__pct { font-size: 18px; }
+.action--play .action__sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ----- 확률 근거: 오픈 · 타이트 ----- */
+.chip-b--open { background: #0f2a1c; color: #5fe39a; }
+.chip-b--tight { background: #1a2030; color: #8fa3c4; }
+
+/* 세로 화면 · 좁은 창: 한 줄에 6개, 이름과 확률만 (설명은 확률 근거 칸에) */
+@media (max-width: 900px), (max-aspect-ratio: 5/4) {
+  .actions__row--play { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .actions__label { display: none; }
+  .action--play { min-height: 52px; }
+  .action--play .action__sub { display: none; }
+}
+@media (max-width: 599px) {
+  .actions__row--play { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

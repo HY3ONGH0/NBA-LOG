@@ -31,6 +31,7 @@ const ROADMAP = [
   { version: 'v0.9', title: '상대 AI' },
   { version: 'v1.0', title: '첫 플레이 버전' },
   { version: 'v1.05', title: '중간점검: 로그인 · 연출 · 화면 맞춤' },
+  { version: 'v1.06', title: '선수 움직임 · 오픈 찬스 · 전술' },
   { version: 'v1.1', title: '스킬' },
   { version: 'v1.2', title: '시너지 · 팀 케미' },
   { version: 'v2.0', title: '로그라이크 런' }

@@ -30,7 +30,7 @@
       "three": {
         "label": "3점슛",
         "stat": "THREE",
-        "base": 35,
+        "base": 34,
         "perPoint": 0.45,
         "defense": "PER_DEF",
         "defenseFactor": 0.25
@@ -66,7 +66,7 @@
           "HANDLE",
           "SPEED"
         ],
-        "base": 55,
+        "base": 59,
         "perPoint": 0.5,
         "defense": "PER_DEF",
         "defenseFactor": 0.4
@@ -110,7 +110,13 @@
           "drive": 1,
           "layup": 1,
           "dunk": 1,
-          "pass": 1
+          "pass": 1,
+          "pickAndRoll": 1,
+          "pickAndPop": 1,
+          "offBallScreen": 1,
+          "isolation": 1,
+          "postUp": 1,
+          "backdoorCut": 1
         }
       },
       "threePoint": {
@@ -121,7 +127,13 @@
           "drive": 0.9,
           "layup": 1,
           "dunk": 1,
-          "pass": 1.05
+          "pass": 1.05,
+          "pickAndRoll": 0.95,
+          "pickAndPop": 1.2,
+          "offBallScreen": 1.25,
+          "isolation": 0.9,
+          "postUp": 0.85,
+          "backdoorCut": 0.95
         }
       },
       "inside": {
@@ -132,7 +144,13 @@
           "drive": 1.2,
           "layup": 1.1,
           "dunk": 1.15,
-          "pass": 1
+          "pass": 1,
+          "pickAndRoll": 1.2,
+          "pickAndPop": 0.85,
+          "offBallScreen": 0.9,
+          "isolation": 1,
+          "postUp": 1.25,
+          "backdoorCut": 1.1
         }
       },
       "star": {
@@ -143,9 +161,382 @@
           "drive": 1.1,
           "layup": 1,
           "dunk": 1,
-          "pass": 0.9
+          "pass": 0.9,
+          "pickAndRoll": 1.05,
+          "pickAndPop": 0.95,
+          "offBallScreen": 0.95,
+          "isolation": 1.25,
+          "postUp": 0.95,
+          "backdoorCut": 0.9
         },
         "starBonus": 1.15
+      }
+    }
+  },
+  "court": {
+    "_설명": "코트 위 자리. x · y는 화면 좌표(%), area: three(3점 라인 밖) · mid(자유투 라인 근처) · post(골밑 옆) · rim(림 바로 앞)",
+    "zones": {
+      "top": {
+        "label": "탑",
+        "area": "three",
+        "x": 58,
+        "y": 36
+      },
+      "wingTop": {
+        "label": "윙",
+        "area": "three",
+        "x": 66,
+        "y": 5
+      },
+      "wingBottom": {
+        "label": "윙",
+        "area": "three",
+        "x": 66,
+        "y": 64
+      },
+      "cornerTop": {
+        "label": "코너",
+        "area": "three",
+        "x": 92,
+        "y": 0
+      },
+      "cornerBottom": {
+        "label": "코너",
+        "area": "three",
+        "x": 92,
+        "y": 77
+      },
+      "highPost": {
+        "label": "하이포스트",
+        "area": "mid",
+        "x": 74,
+        "y": 36
+      },
+      "elbowTop": {
+        "label": "엘보",
+        "area": "mid",
+        "x": 80,
+        "y": 22
+      },
+      "elbowBottom": {
+        "label": "엘보",
+        "area": "mid",
+        "x": 80,
+        "y": 56
+      },
+      "blockTop": {
+        "label": "로우포스트",
+        "area": "post",
+        "x": 87,
+        "y": 17
+      },
+      "blockBottom": {
+        "label": "로우포스트",
+        "area": "post",
+        "x": 87,
+        "y": 62
+      },
+      "rim": {
+        "label": "골밑",
+        "area": "rim",
+        "x": 91,
+        "y": 40
+      }
+    },
+    "formation": {
+      "PG": "top",
+      "SG": "wingTop",
+      "SF": "wingBottom",
+      "PF": "blockBottom",
+      "C": "blockTop"
+    },
+    "actionsByArea": {
+      "three": [
+        "three",
+        "mid",
+        "drive"
+      ],
+      "mid": [
+        "mid",
+        "drive"
+      ],
+      "post": [
+        "mid",
+        "drive"
+      ],
+      "rim": [
+        "layup",
+        "dunk"
+      ]
+    },
+    "defenseGap": {
+      "_설명": "화면용: 수비수가 공격수와 림 사이 어디쯤 서는지 (0 = 공격수 바로 앞, 1 = 림). 오픈일수록 멀리 떨어진다",
+      "-1": 0.08,
+      "0": 0.2,
+      "1": 0.4,
+      "2": 0.58
+    }
+  },
+  "openness": {
+    "_설명": "수비와의 거리. -1 타이트 · 0 보통 · 1 오픈 · 2 와이드 오픈. shot: 슛 확률 보정, drive: 돌파 보정, pass: 이 선수에게 패스할 때 보정",
+    "levels": {
+      "-1": {
+        "label": "타이트",
+        "shot": -6,
+        "drive": -5,
+        "pass": -4
+      },
+      "0": {
+        "label": "보통",
+        "shot": 0,
+        "drive": 0,
+        "pass": 0
+      },
+      "1": {
+        "label": "오픈",
+        "shot": 5,
+        "drive": 4,
+        "pass": 2
+      },
+      "2": {
+        "label": "와이드 오픈",
+        "shot": 9,
+        "drive": 6,
+        "pass": 3
+      }
+    }
+  },
+  "movement": {
+    "_설명": "공 없는 선수 움직임 (행동마다). 확률은 %. 능력치 75 기준",
+    "moveChance": 45,
+    "moveSpeedFactor": 0.5,
+    "cutChance": 15,
+    "cutSpeedFactor": 0.4,
+    "openBase": 22,
+    "openFactor": 0.6,
+    "openMin": 5,
+    "openMax": 60,
+    "wideOpenChance": 25,
+    "collapseChance": 50,
+    "shooterThree": 74,
+    "stretchThree": 72
+  },
+  "tactics": {
+    "_설명": "전술(스크린 플레이 등). 행동 1번을 쓴다. 성공 확률 = base + (공 가진 선수 능력치-75) x perPoint + (파트너 능력치-75) x partner.perPoint - (수비 능력치-75) x defense.factor. 파트너는 pickBy 능력치 평균이 가장 높은 선수(공 가진 선수 제외)를 자동으로 고른다.",
+    "pickAndRoll": {
+      "label": "픽앤롤",
+      "desc": "스크린 후 골밑으로 롤",
+      "stat": [
+        "HANDLE",
+        "PASS"
+      ],
+      "perPoint": 0.35,
+      "partner": {
+        "pickBy": [
+          "STRENGTH",
+          "VERTICAL"
+        ],
+        "stat": [
+          "STRENGTH"
+        ],
+        "perPoint": 0.25,
+        "positions": [
+          "PF",
+          "C"
+        ]
+      },
+      "defense": {
+        "who": "handler",
+        "stat": "PER_DEF",
+        "factor": 0.3
+      },
+      "base": 53,
+      "success": {
+        "handlerOpen": 1,
+        "partnerZone": "rim",
+        "partnerOpen": 1,
+        "text": "스크린 성공 · 골밑으로 롤!"
+      },
+      "fail": {
+        "handlerOpen": -1,
+        "text": "수비가 스위치해서 막았어요"
+      }
+    },
+    "pickAndPop": {
+      "label": "픽앤팝",
+      "desc": "스크린 후 3점 라인으로 빠짐",
+      "stat": [
+        "HANDLE",
+        "PASS"
+      ],
+      "perPoint": 0.3,
+      "partner": {
+        "pickBy": [
+          "STRENGTH",
+          "THREE"
+        ],
+        "stat": [
+          "THREE"
+        ],
+        "perPoint": 0.3,
+        "positions": [
+          "PF",
+          "C",
+          "SF"
+        ],
+        "minStat": {
+          "THREE": 60
+        }
+      },
+      "defense": {
+        "who": "partner",
+        "stat": "PER_DEF",
+        "factor": 0.3
+      },
+      "base": 60,
+      "success": {
+        "partnerZone": "three",
+        "partnerOpen": 2,
+        "text": "스크린 후 3점 라인으로 팝!"
+      },
+      "fail": {
+        "partnerOpen": -1,
+        "text": "빅맨 수비가 따라 나왔어요"
+      }
+    },
+    "offBallScreen": {
+      "label": "오프볼 스크린",
+      "desc": "슈터가 스크린을 돌아 나옴",
+      "stat": [
+        "PASS"
+      ],
+      "perPoint": 0.2,
+      "partner": {
+        "pickBy": [
+          "THREE",
+          "SPEED"
+        ],
+        "stat": [
+          "SPEED"
+        ],
+        "perPoint": 0.35,
+        "minStat": {
+          "THREE": 70
+        }
+      },
+      "defense": {
+        "who": "partner",
+        "stat": "PER_DEF",
+        "factor": 0.35
+      },
+      "base": 58,
+      "success": {
+        "partnerZone": "three",
+        "partnerOpen": 2,
+        "text": "스크린을 돌아 나와 와이드 오픈!"
+      },
+      "fail": {
+        "partnerOpen": -1,
+        "text": "수비가 스크린을 뚫고 따라붙었어요"
+      }
+    },
+    "isolation": {
+      "label": "아이솔레이션",
+      "desc": "동료들이 비켜 주고 1대1",
+      "stat": [
+        "HANDLE",
+        "SPEED"
+      ],
+      "perPoint": 0.45,
+      "defense": {
+        "who": "handler",
+        "stat": "PER_DEF",
+        "factor": 0.4
+      },
+      "base": 52,
+      "success": {
+        "handlerOpen": 2,
+        "clearOut": true,
+        "text": "1대1로 수비를 떨쳐 냈어요"
+      },
+      "fail": {
+        "handlerOpen": -1,
+        "clearOut": true,
+        "text": "수비가 끝까지 붙었어요"
+      }
+    },
+    "postUp": {
+      "label": "포스트업",
+      "desc": "골밑 선수에게 넣고 밀고 들어감",
+      "stat": [
+        "PASS"
+      ],
+      "perPoint": 0.15,
+      "partner": {
+        "pickBy": [
+          "STRENGTH",
+          "LAYUP"
+        ],
+        "stat": [
+          "STRENGTH",
+          "LAYUP"
+        ],
+        "perPoint": 0.4,
+        "positions": [
+          "PF",
+          "C",
+          "SF"
+        ]
+      },
+      "defense": {
+        "who": "partner",
+        "stat": "STRENGTH",
+        "factor": 0.35
+      },
+      "base": 58,
+      "success": {
+        "ballToPartner": true,
+        "partnerZone": "rim",
+        "partnerOpen": 0,
+        "text": "포스트에서 밀고 들어갔어요"
+      },
+      "fail": {
+        "turnover": true,
+        "text": "엔트리 패스를 뺏겼어요 · 턴오버"
+      }
+    },
+    "backdoorCut": {
+      "label": "백도어 컷",
+      "desc": "수비 뒤로 빠져 골밑에서 패스 받기",
+      "stat": [
+        "PASS"
+      ],
+      "perPoint": 0.35,
+      "partner": {
+        "pickBy": [
+          "SPEED",
+          "LAYUP"
+        ],
+        "stat": [
+          "SPEED"
+        ],
+        "perPoint": 0.35
+      },
+      "defense": {
+        "who": "partner",
+        "stat": "PER_DEF",
+        "factor": 0.35
+      },
+      "base": 42,
+      "success": {
+        "ballToPartner": true,
+        "partnerZone": "rim",
+        "partnerOpen": 2,
+        "text": "백도어! 골밑에서 공을 받았어요"
+      },
+      "fail": {
+        "partnerOpen": -1,
+        "text": "수비가 읽고 막았어요"
       }
     }
   }

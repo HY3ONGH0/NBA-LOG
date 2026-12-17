@@ -33,7 +33,7 @@ export function createBoxScore(match, side, mvpSlot = null) {
       el('th', { attrs: { scope: 'row' } }, [
         el('span', { className: 'box-score__slot', text: slot }),
         team.roster[slot].player.nameKo,
-        isMvp ? el('span', { className: 'box-score__badge pixel', text: 'MVP' }) : null
+        isMvp ? el('span', { className: 'box-score__badge num', text: 'MVP' }) : null
       ].filter(Boolean)),
       ...COLUMNS.map((column) => el('td', { text: String(cells[column.key]) }))
     ]);

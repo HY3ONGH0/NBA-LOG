@@ -1,0 +1,125 @@
+/* =========================================
+   login.css : 로그인 · 회원가입 화면, 메인 메뉴 계정 표시 (v1.05)
+   ========================================= */
+.login {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+  align-items: center;
+  gap: 48px;
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  padding: 40px 48px;
+}
+
+.login__brand { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.login__lead { margin: 0; color: var(--text-muted); font-size: 16px; line-height: 1.6; }
+
+.login__card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  box-shadow: 6px 6px 0 #000;
+}
+
+.login__tabs { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--line); }
+
+.login__tab {
+  min-height: 46px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.login__tab.is-active { background: var(--accent); color: var(--accent-ink); }
+.login__tab:not(.is-active):hover { color: var(--text); }
+
+.login__form { display: flex; flex-direction: column; gap: 12px; }
+.login__field { display: flex; flex-direction: column; gap: 6px; }
+.login__label { color: var(--text-muted); font-size: 13px; font-weight: 700; }
+
+.login__input {
+  min-height: 46px;
+  padding: 0 12px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px; /* 16px 이상: 패드에서 입력할 때 화면이 확대되지 않게 */
+}
+
+.login__input:focus { border-color: var(--accent); outline: none; }
+
+.login__check { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.login__check input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+.login__submit { justify-content: center; }
+.login__error { margin: 0; color: #ff8f8f; font-size: 14px; font-weight: 700; }
+.login__legacy { margin: 0; padding: 10px 12px; border: 2px solid var(--rarity-legendary); color: var(--rarity-legendary); font-size: 13px; line-height: 1.5; }
+.login__note { margin: 0; color: var(--text-disabled); font-size: 12px; line-height: 1.6; }
+.login__empty { margin: 0; color: var(--text-muted); }
+
+.profile-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile.is-selected { border-color: var(--accent); }
+.profile:hover { border-color: var(--accent-hover); }
+
+.profile__avatar {
+  display: grid;
+  flex: 0 0 40px;
+  height: 40px;
+  place-items: center;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-title);
+  font-size: 20px;
+}
+
+.profile__names { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.profile__name { font-size: 16px; }
+.profile__sub { color: var(--text-muted); font-size: 12px; }
+
+/* 메인 메뉴 위쪽: 로그인한 계정 · 로그아웃 */
+.account-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.account-chip b { color: var(--text); }
+
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .login { grid-template-columns: 1fr; gap: 24px; padding: 28px 20px; align-content: center; }
+  .login__brand { align-items: center; text-align: center; }
+}

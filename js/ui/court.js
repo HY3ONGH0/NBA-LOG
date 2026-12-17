@@ -15,7 +15,9 @@ const OFFENSE_SPOTS = {
   PF: { x: 86, y: 62 },
   C: { x: 86, y: 22 }
 };
-const PAINT_SPOT = { x: 84, y: 42 }; // 돌파에 성공하면 이 자리로
+export const PAINT_SPOT = { x: 84, y: 42 }; // 돌파에 성공하면 이 자리로
+export const LAYUP_SPOT = { x: 91, y: 46 }; // 레이업 올라가는 자리 (애니메이션용, v1.05)
+export const RIM_SPOT = { x: 96, y: 50 }; // 골대 (코트 선 SVG의 림 위치와 같다)
 const DEFENSE_SHIFT = { x: 5, y: 6 };
 
 /**
@@ -26,6 +28,7 @@ export function createCourt(match) {
   const offense = match.offense;
   const defense = offense === 'home' ? 'away' : 'home';
 
+  watchCourtSize(court);
   for (const [slot, spot] of Object.entries(OFFENSE_SPOTS)) {
     const hasBall = slot === match.ball;
     const offenseSpot = hasBall && match.inPaint ? PAINT_SPOT : spot;
@@ -36,16 +39,29 @@ export function createCourt(match) {
   return court;
 }
 
+/**
+ * 코트 크기에 맞춰 선수 크기를 바꾼다. (v1.05: 크롬북 · 패드처럼 화면이 작아도 선수끼리 겹치지 않게)
+ * 기준: 코트 너비 920px일 때 1배 (작아도 0.62배까지만)
+ */
+function watchCourtSize(court) {
+  if (typeof ResizeObserver === 'undefined') return;
+  const observer = new ResizeObserver(([entry]) => {
+    const scale = Math.min(1.4, Math.max(0.62, entry.contentRect.width / 920));
+    court.style.setProperty('--token-scale', scale.toFixed(3));
+  });
+  observer.observe(court);
+}
+
 function createToken(team, slot, spot, hasBall) {
   const member = team.roster[slot];
   const lastName = member.player.name.split(' ').slice(-1)[0].toUpperCase();
   const token = el('div', {
     className: `token token--${team.side}${hasBall ? ' token--ball' : ''}`,
-    attrs: { style: `left:${spot.x}%;top:${spot.y}%;--jersey:${team.color};--trim:${team.trim}` }
+    attrs: { 'data-side': team.side, 'data-slot': slot, style: `left:${spot.x}%;top:${spot.y}%;--jersey:${team.color};--trim:${team.trim}` }
   }, [
     el('span', { className: 'token__shadow', attrs: { 'aria-hidden': 'true' } }),
     createSprite(member.player.look, { px: 2, jersey: team.color, trim: team.trim, label: member.player.nameKo }),
-    el('span', { className: 'token__tag pixel', text: lastName.slice(0, 8) })
+    el('span', { className: 'token__tag num', text: lastName.slice(0, 8) })
   ]);
   if (hasBall) token.append(el('span', { className: 'token__ball', attrs: { 'aria-hidden': 'true' } }));
   return token;

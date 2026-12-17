@@ -82,18 +82,19 @@ export function takeAction(match, choice, rules) {
   const side = next.offense;
   const team = next.teams[side];
   const name = team.roster[next.ball].player.nameKo;
+  const actor = next.ball;
   const dice = { prob: option.prob, roll: Math.floor(roll) }; // 기록에 남겨 누구나 확인할 수 있게
   next.lastEvent = { option, success, ...dice, side };
 
   if (option.kind === 'pass') {
     if (success) {
-      addLog(next, rules, `${name} → ${team.roster[option.target].player.nameKo} 패스`, 'info', dice);
+      addLog(next, rules, `${name} → ${team.roster[option.target].player.nameKo} 패스`, 'info', dice, { kind: 'pass', actor, target: option.target, success: true });
       next.lastPasser = next.ball;
       next.ball = option.target;
       next.actionsUsed += 1;
     } else {
       next.box[side][next.ball].tov += 1;
-      addLog(next, rules, `${name} 패스 실패 · 턴오버`, 'bad', dice);
+      addLog(next, rules, `${name} 패스 실패 · 턴오버`, 'bad', dice, { kind: 'pass', actor, target: option.target, success: false });
       endPossession(next, rules);
     }
     return next;
@@ -101,19 +102,20 @@ export function takeAction(match, choice, rules) {
 
   if (option.kind === 'drive') {
     if (success) {
-      addLog(next, rules, `${name} 돌파 성공 · 골밑 진입`, 'info', dice);
+      addLog(next, rules, `${name} 돌파 성공 · 골밑 진입`, 'info', dice, { kind: 'drive', actor, success: true });
       next.inPaint = true;
       next.lastPasser = null;
       next.actionsUsed += 1;
     } else {
       next.box[side][next.ball].tov += 1;
-      addLog(next, rules, `${name} 돌파 실패 · 공을 빼앗김`, 'bad', dice);
+      addLog(next, rules, `${name} 돌파 실패 · 공을 빼앗김`, 'bad', dice, { kind: 'drive', actor, success: false });
       endPossession(next, rules);
     }
     return next;
   }
 
-  // 슛
+  // 슛 (inPaint: 골밑에서 쏜 슛인지 — 애니메이션 시작 위치)
+  const shotEvent = { kind: 'shot', action: option.id, actor, points: option.points, inPaint: match.inPaint };
   const stat = next.box[side][next.ball];
   stat.fga += 1;
   if (option.id === 'three') stat.tpa += 1;
@@ -127,12 +129,12 @@ export function takeAction(match, choice, rules) {
       next.box[side][next.lastPasser].ast += 1;
       text += ` (${team.roster[next.lastPasser].player.nameKo} 어시스트)`;
     }
-    addLog(next, rules, `${text} · ${next.score.home}-${next.score.away}`, 'good', dice);
+    addLog(next, rules, `${text} · ${next.score.home}-${next.score.away}`, 'good', dice, { ...shotEvent, success: true });
     endPossession(next, rules);
     return next;
   }
 
-  addLog(next, rules, `${name} ${option.label} 실패`, 'miss', dice);
+  addLog(next, rules, `${name} ${option.label} 실패`, 'miss', dice, { ...shotEvent, success: false });
   resolveRebound(next, rules, rng);
   return next;
 }
@@ -152,14 +154,14 @@ function resolveRebound(match, rules, rng) {
   const name = match.teams[side].roster[slot].player.nameKo;
 
   if (side === offense) {
-    addLog(match, rules, `${name} 공격 리바운드!`, 'info');
+    addLog(match, rules, `${name} 공격 리바운드!`, 'info', null, { kind: 'rebound', side, actor: slot, offensive: true });
     match.ball = slot;
     match.inPaint = true;
     match.lastPasser = null;
     match.actionsUsed = rules.maxActions - 1; // 한 번 더 슛할 기회
     match.offensiveRebounds += 1;
   } else {
-    addLog(match, rules, `${name} 수비 리바운드`, 'info');
+    addLog(match, rules, `${name} 수비 리바운드`, 'info', null, { kind: 'rebound', side, actor: slot, offensive: false });
     endPossession(match, rules);
   }
 }
@@ -193,7 +195,7 @@ function endPossession(match, rules) {
   const tied = match.score.home === match.score.away;
   if (match.period >= rules.periods && !tied) {
     match.finished = true;
-    addLog(match, rules, `경기 종료 · ${match.score.home}-${match.score.away}`, 'end');
+    addLog(match, rules, `경기 종료 · ${match.score.home}-${match.score.away}`, 'end', null, { kind: 'end' });
     return;
   }
   const label = getPeriodName(match, rules);
@@ -201,17 +203,22 @@ function endPossession(match, rules) {
   match.periodPossessions = 0;
   // 홀수 쿼터는 홈, 짝수 쿼터는 원정이 먼저 공격
   match.offense = match.period % 2 === 1 ? 'home' : 'away';
-  addLog(match, rules, `${label} 종료 · ${match.score.home}-${match.score.away}${match.period > rules.periods ? ' · 연장전!' : ''}`, 'end');
+  addLog(match, rules, `${label} 종료 · ${match.score.home}-${match.score.away}${match.period > rules.periods ? ' · 연장전!' : ''}`, 'end', null, { kind: 'period', label, overtime: match.period > rules.periods });
 }
 
-function addLog(match, rules, text, tone, dice = null) {
+/**
+ * 기록 한 줄. event는 화면 애니메이션용 정보 (v1.05)
+ * { kind: 'pass'|'drive'|'shot'|'rebound'|'period'|'end', actor?, target?, success?, ... }
+ */
+function addLog(match, rules, text, tone, dice = null, event = null) {
   match.log.push({
     period: getPeriodName(match, rules),
     clock: formatClock(getClockSeconds(match, rules)),
     side: match.offense,
     text,
     tone,
-    ...(dice ? { prob: dice.prob, roll: dice.roll } : {})
+    ...(dice ? { prob: dice.prob, roll: dice.roll } : {}),
+    ...(event ? { event } : {})
   });
 }
 

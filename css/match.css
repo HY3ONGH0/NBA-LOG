@@ -437,7 +437,6 @@
   .actions__row--main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .actions__row--pass { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .court { aspect-ratio: 880 / 400; }
-  .token { transform: translateX(-50%) scale(0.8); transform-origin: top center; }
 }
 
 /* ----- 확률 근거 (v0.8) ----- */

@@ -4,7 +4,17 @@
 import { createSeed } from './rng.js';
 
 export const SAVE_KEY = 'basketballLog.save';
-const BROKEN_KEY = 'basketballLog.save.broken'; // 망가진 저장 데이터를 버리지 않고 옮겨 둠
+
+// 지금 로그인한 계정의 저장 위치 (v1.05: 계정마다 따로). accounts.js의 saveKeyFor(id)
+let activeKey = SAVE_KEY;
+
+export function setActiveSaveKey(key) {
+  activeKey = key;
+}
+
+export function getActiveSaveKey() {
+  return activeKey;
+}
 export const SAVE_VERSION = 2;
 
 /**
@@ -52,7 +62,7 @@ export function createNewSave(config) {
 export function loadSave(config, data) {
   let raw = null;
   try {
-    raw = localStorage.getItem(SAVE_KEY);
+    raw = localStorage.getItem(activeKey);
   } catch (error) {
     console.warn('[save] localStorage를 쓸 수 없습니다:', error);
     return { save: createNewSave(config), notice: '이 브라우저에서는 저장을 쓸 수 없어서, 새로고침하면 진행 상황이 사라져요.' };
@@ -71,7 +81,7 @@ export function loadSave(config, data) {
   } catch (error) {
     console.warn('[save] 저장 데이터가 망가져서 새로 시작합니다:', error);
     try {
-      localStorage.setItem(BROKEN_KEY, raw);
+      localStorage.setItem(`${activeKey}.broken`, raw); // 망가진 저장 데이터를 버리지 않고 옮겨 둠
     } catch (ignore) {
       // 옮겨 두기 실패는 무시 (새로 시작하는 것이 더 중요)
     }
@@ -138,7 +148,7 @@ export function normalizeSave(save, config, data) {
 /** 저장한다. 실패해도 게임은 계속된다. */
 export function writeSave(save) {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+    localStorage.setItem(activeKey, JSON.stringify(save));
     return true;
   } catch (error) {
     console.error('[save] 저장 실패:', error);
@@ -149,7 +159,7 @@ export function writeSave(save) {
 /** 저장 데이터를 지우고 새 저장 데이터를 만든다. */
 export function resetSave(config) {
   try {
-    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(activeKey);
   } catch (error) {
     console.warn('[save] 지우기 실패:', error);
   }

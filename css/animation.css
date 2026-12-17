@@ -1,0 +1,111 @@
+/* =========================================
+   animation.css : 코트 위 행동 애니메이션 · 결과 배너 (v1.05)
+   ========================================= */
+
+/* 재생 중에는 선수 옆에 붙은 공을 숨기고, 날아다니는 공(fx-ball) 하나만 보인다 */
+.court--playing .token__ball { display: none; }
+
+.fx-ball {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #1a0e05;
+  border-radius: 50%;
+  background:
+    linear-gradient(90deg, transparent 45%, #1a0e05 45%, #1a0e05 55%, transparent 55%),
+    var(--accent);
+  box-shadow: 0 0 10px rgba(255, 138, 61, 0.7);
+  pointer-events: none;
+}
+
+.fx-ball--hidden { visibility: hidden; }
+
+/* 가운데 큰 결과 배너 */
+.fx-banner {
+  position: absolute;
+  top: 50%;
+  left: 30%; /* 반코트 왼쪽 빈 곳: 골대 근처 선수들을 가리지 않게 */
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: min(52%, 340px);
+  max-width: 56%;
+  padding: 10px 22px;
+  border: 3px solid currentColor;
+  background: rgba(8, 10, 15, 0.9);
+  box-shadow: 4px 4px 0 #000;
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.fx-banner__title {
+  font-family: var(--font-title);
+  font-size: clamp(22px, 3.2vw, 40px);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.fx-banner__sub { color: var(--text); font-size: clamp(12px, 1.3vw, 15px); font-weight: 500; }
+
+.fx-banner--good { color: #3ddc84; }
+.fx-banner--bad { color: #ff5c6c; }
+.fx-banner--miss { color: #c4cbd8; }
+.fx-banner--info { color: #6fb3ff; }
+.fx-banner--end { color: var(--rarity-legendary); }
+
+/* 골대 위로 떠오르는 +3 / 노골 */
+.fx-float {
+  position: absolute;
+  z-index: 6;
+  font-family: var(--font-num);
+  font-size: 22px;
+  font-weight: 800;
+  text-shadow: 2px 2px 0 #000;
+  pointer-events: none;
+}
+
+.fx-float--good { color: #3ddc84; }
+.fx-float--bad { color: #ff5c6c; }
+.fx-float--miss { color: #c4cbd8; font-size: 18px; }
+
+/* 득점 순간 림에서 퍼지는 원 */
+.fx-burst {
+  position: absolute;
+  z-index: 4;
+  width: 40px;
+  height: 40px;
+  border: 4px solid currentColor;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.fx-burst--good { color: #3ddc84; }
+.fx-burst--bad { color: #ff5c6c; }
+
+.court__rim { transform-box: fill-box; transform-origin: center; }
+
+/* 재생 중 행동 버튼은 잠그고 흐리게 */
+.actions--busy { opacity: 0.45; }
+
+.situation__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.situation__controls { display: flex; gap: 8px; }
+.situation--playing { border-color: #6fb3ff; }
+.situation--playing .situation__now { color: #6fb3ff; }
+.situation__skip { border-color: #6fb3ff; color: #6fb3ff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .token { transition: none; }
+}

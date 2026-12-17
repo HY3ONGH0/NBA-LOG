@@ -3,7 +3,7 @@
 // =========================================
 import { el } from './dom.js';
 import { getState, resetAllData, addDevCoin, addDevShard } from '../core/state.js';
-import { SAVE_KEY } from '../core/save.js';
+import { getActiveSaveKey } from '../core/save.js';
 
 /**
  * @param {{ goTo: (screen: string) => void, version: string }} ctx
@@ -28,7 +28,8 @@ export function renderSettings({ goTo, version }) {
           el('dl', { className: 'save-info' }, [
             ...pair('게임 버전', version),
             ...pair('저장 버전', `saveVersion ${save.saveVersion}`),
-            ...pair('저장 위치', `이 브라우저 localStorage · ${SAVE_KEY}`),
+            ...pair('계정', `${getState().profile?.nickname ?? '-'} (이 브라우저에만 저장)`),
+            ...pair('저장 위치', `이 브라우저 localStorage · ${getActiveSaveKey()}`),
             ...pair('보유 카드', `${ownedCount} / ${data.cards.length}장`),
             ...pair('Coin · Shard', `${save.collection.coin.toLocaleString('ko-KR')} · ${save.collection.shard.toLocaleString('ko-KR')}`),
             ...pair('열어 본 팩', `${save.collection.packsOpened}개`)

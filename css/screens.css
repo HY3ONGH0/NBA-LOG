@@ -36,7 +36,7 @@
   padding: 2px 8px;
   border: 2px solid var(--accent);
   color: var(--accent);
-  font-family: var(--font-pixel);
+  font-family: var(--font-num);
   font-size: 12px;
 }
 
@@ -103,7 +103,7 @@
 
 .logo {
   margin: 0;
-  font-family: var(--font-pixel);
+  font-family: var(--font-num);
   font-size: clamp(40px, 6vw, 64px);
   font-weight: 700;
   line-height: 0.95;
@@ -166,7 +166,7 @@
 }
 
 .progress-item__ver {
-  font-family: var(--font-pixel);
+  font-family: var(--font-num);
   font-size: 12px;
 }
 

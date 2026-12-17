@@ -62,7 +62,7 @@ function createSummary(result, data) {
     el('div', { className: 'stat-box stat-box--wide' }, [
       el('div', { className: 'stat-box__row' }, [
         el('span', { className: 'stat-box__label', text: '총 코스트' }),
-        el('span', { className: `stat-box__value pixel${result.isOverCost ? ' is-danger' : ''}`, text: `${result.totalCost} / ${result.costLimit}` })
+        el('span', { className: `stat-box__value num${result.isOverCost ? ' is-danger' : ''}`, text: `${result.totalCost} / ${result.costLimit}` })
       ]),
       el('div', { className: 'meter', attrs: { role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': result.costLimit, 'aria-valuenow': result.totalCost, 'aria-label': '총 코스트' } }, [
         el('div', { className: meterClass, attrs: { style: `width:${percent}%` } })
@@ -70,11 +70,11 @@ function createSummary(result, data) {
     ]),
     el('div', { className: 'stat-box' }, [
       el('span', { className: 'stat-box__label', text: '배치' }),
-      el('span', { className: 'stat-box__value pixel', text: `${result.filled} / ${result.slots}` })
+      el('span', { className: 'stat-box__value num', text: `${result.filled} / ${result.slots}` })
     ]),
     el('div', { className: 'stat-box', attrs: { title: '포지션 보정이 들어간 평균' } }, [
       el('span', { className: 'stat-box__label', text: '팀 평균 OVR' }),
-      el('span', { className: 'stat-box__value pixel', text: teamOvr === null ? '-' : String(teamOvr) })
+      el('span', { className: 'stat-box__value num', text: teamOvr === null ? '-' : String(teamOvr) })
     ]),
     el('div', { className: 'stat-box' }, [
       el('span', { className: 'stat-box__label', text: '감독' }),
@@ -97,7 +97,7 @@ function createSlots(state, view, redraw) {
       className: 'slot__pick',
       attrs: { type: 'button', 'aria-pressed': isSelected ? 'true' : 'false' }
     });
-    pick.append(el('span', { className: 'slot__pos pixel', text: position }));
+    pick.append(el('span', { className: 'slot__pos num', text: position }));
 
     let card = null;
     let slotOvr = null;
@@ -109,7 +109,7 @@ function createSlots(state, view, redraw) {
       pick.setAttribute('aria-label', `${position} 칸: ${describeCard(card, data)}. 눌러서 바꾸기`);
     } else {
       pick.append(
-        el('span', { className: 'slot__plus pixel', text: '+', attrs: { 'aria-hidden': 'true' } }),
+        el('span', { className: 'slot__plus num', text: '+', attrs: { 'aria-hidden': 'true' } }),
         el('span', { className: 'slot__empty-text', text: '선수 선택' })
       );
       pick.setAttribute('aria-label', `${position} 칸: 비어 있음. 눌러서 선수 고르기`);
@@ -125,7 +125,7 @@ function createSlots(state, view, redraw) {
     if (card) {
       slot.append(el('span', { className: `fit-tag fit-tag--${slotOvr.fit}` }, [
         `${fitLabel(slotOvr.fit, data.config)} · 이 칸 OVR `,
-        el('b', { className: 'pixel', text: String(slotOvr.ovr) })
+        el('b', { className: 'num', text: String(slotOvr.ovr) })
       ]));
       const detail = el('button', { className: 'slot__action', text: '상세', attrs: { type: 'button', 'aria-label': `${position} 칸 카드 상세 보기` } });
       detail.addEventListener('click', () => openCardDetail(card.cardId, data, redraw));

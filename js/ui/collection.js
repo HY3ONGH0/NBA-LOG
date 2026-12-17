@@ -46,7 +46,7 @@ export function renderCollection({ goTo }) {
       button.addEventListener('click', () => openCardDetail(card.cardId, data, drawGrid));
       return el('li', { className: owned ? 'collection__item' : 'collection__item collection__item--missing' }, [
         button,
-        owned ? null : el('span', { className: 'collection__missing pixel', text: '미보유' })
+        owned ? null : el('span', { className: 'collection__missing num', text: '미보유' })
       ].filter(Boolean));
     }));
   }

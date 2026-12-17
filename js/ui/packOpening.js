@@ -26,7 +26,7 @@ export function openPackOpening(pack, results, data) {
     const back = el('button', {
       className: `opening__back${isSpecial ? ' opening__back--special' : ''}`,
       attrs: { type: 'button', 'aria-label': `${index + 1}번째 카드 뒤집기` }
-    }, [el('span', { className: 'pixel', text: '?' })]);
+    }, [el('span', { className: 'num', text: '?' })]);
 
     const slot = el('li', { className: 'opening__slot' }, [back]);
     back.addEventListener('click', () => reveal(slot, result, card, isSpecial));
@@ -40,8 +40,8 @@ export function openPackOpening(pack, results, data) {
     const front = createCardView(getEffectiveCard(card.cardId), data, { size: 'md' });
     front.setAttribute('aria-label', describeCard(card, data));
     const tag = result.isNew
-      ? el('span', { className: 'opening__tag opening__tag--new pixel', text: 'NEW' })
-      : el('span', { className: 'opening__tag pixel', text: `중복 · SHARD +${result.shard}` });
+      ? el('span', { className: 'opening__tag opening__tag--new num', text: 'NEW' })
+      : el('span', { className: 'opening__tag num', text: `중복 · SHARD +${result.shard}` });
     slot.replaceChildren(el('div', { className: `opening__front${isSpecial ? ' opening__front--special' : ''}` }, [front, tag]));
     if (isSpecial) {
       banner.textContent = `${card.rarity.toUpperCase()}! ${data.playersById[card.playerId].nameKo}`;
@@ -65,7 +65,7 @@ export function openPackOpening(pack, results, data) {
     className: 'opening',
     attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': `${pack.nameKo} 개봉` }
   }, [
-    el('p', { className: 'opening__kicker pixel', text: pack.name.toUpperCase() }),
+    el('p', { className: 'opening__kicker num', text: pack.name.toUpperCase() }),
     el('h2', { className: 'opening__title', text: '카드를 눌러 뒤집어 보세요' }),
     banner,
     el('ul', { className: 'opening__cards' }, slots),

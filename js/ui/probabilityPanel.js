@@ -23,7 +23,7 @@ export function createBreakdown(option) {
     el('div', { className: 'breakdown__chips' }, [
       ...chips,
       el('span', { className: 'breakdown__total', text: `보정 합계 ${formatSigned(option.modifierTotal)}` }),
-      el('span', { className: 'breakdown__result pixel', text: option.disabled ? `— (${option.reason})` : `= ${option.prob}%` })
+      el('span', { className: 'breakdown__result num', text: option.disabled ? `— (${option.reason})` : `= ${option.prob}%` })
     ])
   ]);
 }

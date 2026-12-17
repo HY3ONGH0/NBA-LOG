@@ -31,7 +31,8 @@
   /* 글꼴 */
   --font-body: 'Noto Sans KR', system-ui, sans-serif;
   --font-title: 'Black Han Sans', 'Noto Sans KR', sans-serif;
-  --font-pixel: 'Silkscreen', ui-monospace, monospace;
+  /* 숫자 · 짧은 라벨용 (v1.05: 도트 글꼴 Silkscreen → 잘 읽히는 Rubik) */
+  --font-num: 'Rubik', 'Noto Sans KR', system-ui, sans-serif;
 }
 
 *,
@@ -116,6 +117,8 @@ a:hover {
   font-size: 13px;
 }
 
-.pixel {
-  font-family: var(--font-pixel);
+.num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums; /* 숫자 폭을 맞춰 점수 · 시계가 흔들리지 않게 */
+  letter-spacing: 0;
 }

@@ -1,0 +1,190 @@
+// =========================================
+// matchPanels.js : 경기 화면의 부분들 (스코어보드 · 상황 · 행동 버튼 · 공 가진 선수 · 기록 · 나가기)
+// match.js(화면 진행)에서 나눠 왔다. (v1.05)
+// =========================================
+import { el, withSubjectParticle } from './dom.js';
+import { getState, setMatch } from '../core/state.js';
+import { getActionOptions } from '../engine/probability.js';
+import { getClockSeconds, getPeriodName, formatClock } from '../engine/match.js';
+import { getAiProfile } from '../engine/ai.js';
+import { createSprite } from './sprite.js';
+import { createBreakdown } from './probabilityPanel.js';
+
+/** 확률과 주사위 값 (주사위가 확률보다 작으면 성공) */
+export function diceText(entry) {
+  if (entry.prob === undefined) return null;
+  return el('span', { className: 'dice num', text: ` ${entry.prob}% · 주사위 ${entry.roll}` });
+}
+
+export function optionKey(option) {
+  return `${option.id}:${option.target ?? ''}`;
+}
+
+// ---------- 스코어보드 ----------
+export function createScoreboard(match, rules) {
+  const awayProfile = getAiProfile(match.teams.away, rules);
+  const awaySub = `원정 · ${rules.ai.styles[awayProfile.style]?.label ?? ''} · AI 실력 ${Math.round(awayProfile.skill * 100)}%`;
+  const side = (key) => {
+    const team = match.teams[key];
+    return el('div', { className: `scoreboard__team scoreboard__team--${key}` }, [
+      el('span', { className: 'scoreboard__bar', attrs: { style: `background:${team.color}`, 'aria-hidden': 'true' } }),
+      el('span', { className: 'scoreboard__names' }, [
+        el('span', { className: 'scoreboard__name num', text: team.name }),
+        el('span', { className: 'scoreboard__sub', text: key === 'home' ? (getState().matchPractice ? '홈 · 연습 경기 (보상 없음)' : '홈 · 내 팀') : awaySub })
+      ]),
+      el('span', { className: 'scoreboard__score num', text: String(match.score[key]) })
+    ]);
+  };
+  const offenseName = match.teams[match.offense].name;
+  return el('header', { className: 'scoreboard', attrs: { 'aria-label': `점수 ${match.score.home} 대 ${match.score.away}` } }, [
+    side('home'),
+    el('div', { className: 'scoreboard__center' }, [
+      el('span', { className: 'scoreboard__period num', text: getPeriodName(match, rules) }),
+      el('span', { className: 'scoreboard__clock num', text: formatClock(getClockSeconds(match, rules)) }),
+      el('span', { className: 'scoreboard__poss', text: match.finished ? '경기 종료' : `공격 ${offenseName} · 행동 ${match.actionsUsed + 1}/${rules.maxActions}` })
+    ]),
+    side('away')
+  ]);
+}
+
+// ---------- 지금 상황 ----------
+export function createSituation(match, view) {
+  const lines = view.recent.map((entry) => el('li', { className: `situation__line tone--${entry.tone}` }, [
+    el('span', { className: 'situation__who', text: entry.side === 'home' ? '내 팀' : '상대' }),
+    entry.text,
+    diceText(entry),
+    entry.aiReason ? el('span', { className: 'ai-reason', text: ` AI 판단: ${entry.aiReason}` }) : null
+  ].filter(Boolean)));
+  const holder = match.teams.home.roster[match.ball]?.player.nameKo;
+  let now;
+  if (view.playing) now = view.playingText ?? '결과를 보여 주는 중…';
+  else if (match.finished) now = '경기가 끝났어요.';
+  else now = `${withSubjectParticle(holder)} ${match.inPaint ? '골밑에서' : ''} 공을 잡았어요. 무엇을 할까요?`.replace('  ', ' ');
+  return el('section', { className: `situation${view.playing ? ' situation--playing' : ''}`, attrs: { 'aria-live': 'polite' } }, [
+    lines.length ? el('ul', { className: 'situation__lines' }, lines) : null,
+    el('div', { className: 'situation__bar' }, [
+      el('p', { className: 'situation__now', text: now }),
+      createPlaybackControls(view)
+    ])
+  ].filter(Boolean));
+}
+
+// 연출 속도 (보통 · 빠르게 · 끄기) 와 건너뛰기 (v1.05)
+const SPEED_LABELS = { normal: '연출 보통', fast: '연출 빠르게', off: '연출 끄기' };
+const SPEED_ORDER = ['normal', 'fast', 'off'];
+
+function createPlaybackControls(view) {
+  const speed = getState().save.settings.animSpeed ?? 'normal';
+  const speedButton = el('button', { className: 'chip-button situation__speed', text: SPEED_LABELS[speed], attrs: { type: 'button', title: '공이 날아가는 연출 속도를 바꿔요' } });
+  speedButton.addEventListener('click', () => view.onSpeed(SPEED_ORDER[(SPEED_ORDER.indexOf(speed) + 1) % SPEED_ORDER.length]));
+  if (!view.playing) {
+    const finished = getState().match?.finished;
+    return el('div', { className: 'situation__controls' }, [speedButton, finished ? null : createAssistButton(view.onAssist)].filter(Boolean));
+  }
+  const skip = el('button', { className: 'chip-button situation__skip', text: '건너뛰기 ▶▶', attrs: { type: 'button' } });
+  skip.addEventListener('click', () => view.onSkip());
+  return el('div', { className: 'situation__controls' }, [speedButton, skip]);
+}
+
+// ---------- 행동 버튼 ----------
+export function createActions(match, rules, act, view) {
+  const options = getActionOptions(match, rules);
+  // 확률 근거 패널: 마우스를 올리거나 키보드로 고른 행동을 보여 준다 (처음엔 첫 번째 슛)
+  const firstEnabled = options.find((o) => !o.disabled) ?? options[0];
+  const panel = el('div', { className: 'breakdown-slot' }, [createBreakdown(firstEnabled)]);
+  const show = (option) => panel.replaceChildren(createBreakdown(option));
+  const button = (option) => {
+    const sub = option.disabled ? option.reason : describeOption(option);
+    const b = el('button', {
+      className: `action action--${option.kind}`,
+      attrs: {
+        type: 'button',
+        disabled: option.disabled,
+        'data-key': optionKey(option),
+        'aria-label': option.disabled ? `${option.label}: ${option.reason}` : `${option.label}, 성공 확률 ${option.prob}퍼센트`
+      }
+    }, [
+      el('span', { className: 'action__name', text: option.label }),
+      el('span', { className: 'action__pct num', text: option.disabled ? '—' : `${option.prob}%` }),
+      el('span', { className: 'action__sub', text: sub })
+    ]);
+    b.addEventListener('click', () => act(option));
+    b.addEventListener('mouseenter', () => show(option));
+    b.addEventListener('focus', () => show(option));
+    return b;
+  };
+  return el('section', { className: `actions${view.playing ? ' actions--busy' : ''}`, attrs: { 'aria-label': '행동', ...(view.playing ? { inert: '' } : {}) } }, [
+    el('div', { className: 'actions__row actions__row--main' }, options.filter((o) => o.kind !== 'pass').map(button)),
+    el('div', { className: 'actions__row actions__row--pass' }, options.filter((o) => o.kind === 'pass').map(button)),
+    panel
+  ]);
+}
+
+function createAssistButton(assist) {
+  const button = el('button', { className: 'chip-button actions__assist', text: 'AI에게 맡기기', attrs: { type: 'button', title: '이번 공격을 AI가 대신해요. 기대 득점이 가장 높은 행동을 골라요.' } });
+  button.addEventListener('click', assist);
+  return button;
+}
+
+function describeOption(option) {
+  if (option.kind === 'shot') return `성공하면 +${option.points}점`;
+  if (option.kind === 'drive') return '성공하면 골밑 · 실패하면 턴오버';
+  return '실패하면 턴오버';
+}
+
+// ---------- 공을 가진 선수 ----------
+export function createHandlerPanel(match) {
+  const team = match.teams.home;
+  const member = team.roster[match.ball];
+  const box = match.box.home[match.ball];
+  return el('section', { className: 'handler' }, [
+    el('div', { className: 'handler__head' }, [
+      el('span', { className: 'handler__sprite' }, [createSprite(member.player.look, { px: 2, jersey: team.color, trim: team.trim, label: member.player.nameKo })]),
+      el('span', { className: 'handler__names' }, [
+        el('b', { className: 'handler__name', text: member.player.nameKo }),
+        el('span', { className: 'handler__sub', text: `${match.ball} · ${member.card.season} ${member.card.label}` })
+      ])
+    ]),
+    el('p', { className: 'handler__stats', text: `오늘 ${box.pts}점 · 야투 ${box.fgm}/${box.fga} · 3점 ${box.tpm}/${box.tpa} · 어시스트 ${box.ast}` }),
+    el('p', { className: 'handler__soon', text: `경기 시드 #${match.seed} · 체력 · Confidence · Clutch는 v1.3~v1.5에서 추가돼요.` })
+  ]);
+}
+
+// ---------- 경기 기록 ----------
+export function createLog(match) {
+  const recent = match.log.slice(-40).reverse();
+  return el('section', { className: 'match-log' }, [
+    el('h2', { className: 'match-log__title', text: '경기 기록' }),
+    el('ol', { className: 'match-log__list' }, recent.map((entry) => el('li', { className: `match-log__item tone--${entry.tone} side--${entry.side}` }, [
+      el('span', { className: 'match-log__time num', text: `${entry.period} ${entry.clock}` }),
+      el('span', {}, [entry.text, diceText(entry)].filter(Boolean))
+    ])))
+  ]);
+}
+
+// ---------- 나가기 ----------
+export function createLeave(view, redraw, goTo) {
+  if (!view.confirmingLeave) {
+    const button = el('button', { className: 'chip-button', text: '경기 그만두기', attrs: { type: 'button' } });
+    button.addEventListener('click', () => {
+      view.confirmingLeave = true;
+      redraw();
+    });
+    return button;
+  }
+  const yes = el('button', { className: 'danger-button danger-button--confirm', text: '그만두기 (기록 · 보상 없음)', attrs: { type: 'button' } });
+  const no = el('button', { className: 'chip-button', text: '계속하기', attrs: { type: 'button' } });
+  yes.addEventListener('click', () => {
+    view.onLeave?.();
+    setMatch(null);
+    goTo('matchSelect');
+  });
+  no.addEventListener('click', () => {
+    view.confirmingLeave = false;
+    redraw();
+  });
+  return el('div', { className: 'leave-confirm', attrs: { role: 'alertdialog', 'aria-label': '경기 그만두기 확인' } }, [
+    el('p', { text: '경기를 그만둘까요?' }),
+    el('div', { className: 'settings__buttons' }, [yes, no])
+  ]);
+}

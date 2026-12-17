@@ -3,7 +3,7 @@
 // =========================================
 import { el } from './dom.js';
 import { createWallet } from './wallet.js';
-import { getState } from '../core/state.js';
+import { getState, leaveProfile } from '../core/state.js';
 
 // 메뉴 목록. screen이 있으면 누를 수 있고, 없으면 "준비 중"으로 비활성화된다.
 // 새 화면을 만들면 여기서 screen만 채우면 된다.
@@ -30,6 +30,7 @@ const ROADMAP = [
   { version: 'v0.8', title: '확률 엔진' },
   { version: 'v0.9', title: '상대 AI' },
   { version: 'v1.0', title: '첫 플레이 버전' },
+  { version: 'v1.05', title: '중간점검: 로그인 · 연출 · 화면 맞춤' },
   { version: 'v1.1', title: '스킬' },
   { version: 'v1.2', title: '시너지 · 팀 케미' },
   { version: 'v2.0', title: '로그라이크 런' }
@@ -47,14 +48,14 @@ export function renderMainMenu({ version, goTo }) {
 
   root.append(
     createCourt(),
-    createTopBar(version),
+    createTopBar(version, goTo),
     el('div', { className: 'main-menu__body' }, [
       createLeftColumn(goTo),
       createProgressPanel(version)
     ]),
     el('footer', { className: 'main-menu__footer' }, [
       el('span', { text: '개인 학습용 비상업 프로젝트 · 실제 선수 사진, NBA·팀 로고 미사용' }),
-      el('span', { className: 'pixel', text: '© BASKETBALL LOG' })
+      el('span', { className: 'num', text: '© BASKETBALL LOG' })
     ])
   );
 
@@ -92,11 +93,25 @@ function createCourt() {
   return svg;
 }
 
-function createTopBar(version) {
+function createTopBar(version, goTo) {
   return el('header', { className: 'main-menu__topbar' }, [
     el('span', { className: 'version-tag', text: version }),
     el('span', { className: 'main-menu__build', text: '개발 빌드' }),
-    createWallet(getState().save.collection)
+    createWallet(getState().save.collection),
+    createAccount(goTo)
+  ]);
+}
+
+/** 로그인한 계정과 로그아웃 버튼 (v1.05) */
+function createAccount(goTo) {
+  const logout = el('button', { className: 'chip-button', text: '로그아웃', attrs: { type: 'button' } });
+  logout.addEventListener('click', () => {
+    leaveProfile();
+    goTo('login');
+  });
+  return el('div', { className: 'account-chip' }, [
+    el('span', {}, [el('b', { text: getState().profile?.nickname ?? '' }), '님']),
+    logout
   ]);
 }
 

@@ -1,7 +1,8 @@
 // =========================================
 // state.js : 지금 게임 상태. 바뀔 때마다 localStorage에 저장한다. (v0.5~)
 // =========================================
-import { loadSave, writeSave, resetSave, createCardEntry } from './save.js';
+import { loadSave, writeSave, resetSave, createCardEntry, setActiveSaveKey } from './save.js';
+import { saveKeyFor, logOut as forgetLogin } from './accounts.js';
 import { rollPack, applyPackCards, canBuyPack } from '../engine/packs.js';
 import {
   addExp, canTrain, canBreakthrough, applyBreakthrough, getBreakthroughCost, canAwaken,
@@ -12,6 +13,7 @@ import { getMatchSeed, getMvp, computeRewards, addRecord, applyExpGains } from '
 
 const state = {
   data: null,            // dataLoader가 불러온 데이터
+  profile: null,         // 로그인한 계정 { id, nickname } (v1.05)
   save: null,            // 저장 데이터 (collection, lineup, ...)
   confirmedLineup: null, // 확정 버튼을 누른 라인업 (저장하지 않음)
   notice: null,          // 시작할 때 알려 줄 문장 (저장 데이터 문제 등)
@@ -29,13 +31,29 @@ export function getState() {
   return state;
 }
 
-/** 데이터를 넣고 저장 데이터를 불러온다. */
+/** 게임 데이터를 넣는다. (저장 데이터는 로그인한 뒤에 불러온다) */
 export function initState(data) {
   state.data = data;
-  const { save, notice } = loadSave(data.config, data);
+}
+
+/** 로그인한 계정의 저장 데이터를 불러온다. (v1.05) */
+export function enterProfile(profile) {
+  setActiveSaveKey(saveKeyFor(profile.id));
+  const { save, notice } = loadSave(state.data.config, state.data);
+  state.profile = { id: profile.id, nickname: profile.nickname };
   state.save = save;
   state.notice = notice;
   state.confirmedLineup = null;
+  setMatch(null);
+}
+
+/** 로그아웃: 지금 상태를 비운다 (저장 데이터는 계정에 그대로 남는다) */
+export function leaveProfile() {
+  forgetLogin();
+  state.profile = null;
+  state.save = null;
+  state.confirmedLineup = null;
+  setMatch(null);
 }
 
 /** 시작 알림을 한 번만 꺼내 간다. */
@@ -183,6 +201,11 @@ export function addDevShard() {
   const { collection } = state.save;
   commit({ ...state.save, collection: { ...collection, shard: collection.shard + amount } });
   return amount;
+}
+
+/** 설정 하나를 바꾸고 저장한다. 예: setSetting('animSpeed', 'fast') (v1.05) */
+export function setSetting(key, value) {
+  commit({ ...state.save, settings: { ...state.save.settings, [key]: value } });
 }
 
 export function resetAllData() {

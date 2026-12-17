@@ -95,19 +95,29 @@ export function getAiProfile(team, rules) {
   };
 }
 
-/** 지금 공격 중인 팀의 공격 한 번을 끝까지 AI로 진행한다. */
-export function playAiPossession(match, rules, profile = getAiProfile(match.teams[match.offense], rules)) {
+/**
+ * 지금 공격 중인 팀의 공격 한 번을 끝까지 AI로 진행하고, 행동 하나하나를 단계로 남긴다. (v1.05)
+ * 화면은 steps로 행동마다 애니메이션을 보여 준다.
+ * @returns {{ match: object, steps: { before: object, after: object, entries: object[] }[] }}
+ */
+export function playAiPossessionSteps(match, rules, profile = getAiProfile(match.teams[match.offense], rules)) {
   const side = match.offense;
   const possession = match.possessionNo;
+  const steps = [];
   let current = match;
-  let guard = 0;
-  while (!current.finished && current.offense === side && current.possessionNo === possession && guard < 20) {
-    const before = current.log.length;
+  while (!current.finished && current.offense === side && current.possessionNo === possession && steps.length < 20) {
+    const before = current;
+    const start = current.log.length;
     const choice = chooseAiAction(current, rules, profile);
     current = takeAction(current, choice, rules);
     // 방금 생긴 기록 첫 줄에 AI가 왜 그 행동을 골랐는지 붙인다 (화면 표시용)
-    if (current.log[before]) current.log[before] = { ...current.log[before], aiReason: choice.reason };
-    guard += 1;
+    if (current.log[start]) current.log[start] = { ...current.log[start], aiReason: choice.reason };
+    steps.push({ before, after: current, entries: current.log.slice(start) });
   }
-  return current;
+  return { match: current, steps };
+}
+
+/** 지금 공격 중인 팀의 공격 한 번을 끝까지 AI로 진행한다. */
+export function playAiPossession(match, rules, profile = getAiProfile(match.teams[match.offense], rules)) {
+  return playAiPossessionSteps(match, rules, profile).match;
 }

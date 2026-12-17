@@ -5,6 +5,8 @@
 // =========================================
 import { el } from './dom.js';
 import { createSprite } from './sprite.js';
+import { findStar, leftOpenSlot } from '../engine/defense.js';
+import { isHot } from '../engine/flow.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -26,6 +28,8 @@ const OPEN_BADGES = { '-1': { text: 'TIGHT', tone: 'tight' }, 1: { text: 'OPEN',
 /**
  * 선수 10명의 화면 자리 (v1.06)
  * 수비수는 공격수와 림 사이에 서고, 공격수가 오픈일수록 멀리 떨어져 있다.
+ * v1.07: 수비 작전에 따라 간격이 바뀌고 (압박: 바짝, 골밑 사수: 밖은 멀리), 더블팀이면 한 명이 에이스에게 붙는다.
+ *        속공이면 수비수들이 아직 뒤에서 달려오는 중이다.
  * @returns {{ offense: Object<string,{x:number,y:number}>, defense: Object<string,{x:number,y:number}> }}
  */
 export function courtLayout(match, rules) {
@@ -37,7 +41,11 @@ export function courtLayout(match, rules) {
     const zone = zones[match.spots?.[slot]];
     const spot = zone ? { x: zone.x, y: zone.y } : FALLBACK_SPOTS[slot] ?? { x: 70, y: 40 };
     offense[slot] = spot;
-    const gap = gaps[String(match.open?.[slot] ?? 0)] ?? 0.2;
+    const scheme = rules?.defenseSchemes?.[match.scheme];
+    let gap = gaps[String(match.open?.[slot] ?? 0)] ?? 0.2;
+    if (slot === match.ball && scheme?.gap?.handler) gap += scheme.gap.handler;
+    if (zone?.area === 'three' && slot !== match.ball && scheme?.gap?.perimeter) gap += scheme.gap.perimeter;
+    gap = Math.max(0.02, Math.min(0.8, gap));
     const dx = RIM_TOKEN.x - spot.x;
     const dy = RIM_TOKEN.y - spot.y;
     // 골밑처럼 림에 아주 가까우면 옆에 붙어 선다
@@ -46,6 +54,14 @@ export function courtLayout(match, rules) {
       x: Math.min(97, near ? spot.x + 4 : spot.x + dx * gap + 2),
       y: Math.min(80, near ? spot.y + 6 : spot.y + dy * gap + 4)
     };
+    if (match.fastBreak) defense[slot] = { x: Math.max(30, spot.x - 14), y: defense[slot].y };
+  }
+  // 더블팀: 비워 둔 선수의 수비수가 에이스 옆으로 간다
+  if (match.scheme === 'double') {
+    const team = match.teams[match.offense];
+    const star = findStar(team);
+    const helper = leftOpenSlot(team, star);
+    defense[helper] = { x: Math.min(97, offense[star].x + 5), y: Math.max(0, offense[star].y - 4) };
   }
   return { offense, defense };
 }
@@ -63,8 +79,15 @@ export function createCourt(match, rules) {
   watchCourtSize(court);
   for (const slot of Object.keys(layout.offense)) {
     const hasBall = slot === match.ball;
-    court.append(createToken(match.teams[defense], slot, layout.defense[slot], false));
+    const defender = createToken(match.teams[defense], slot, layout.defense[slot], false);
+    defender.classList.add('token--def');
+    if (hasBall) defender.classList.add('token--onball');
+    court.append(defender);
     const token = createToken(match.teams[offense], slot, layout.offense[slot], hasBall);
+    if (!match.finished && isHot(match, rules, offense, slot)) {
+      token.classList.add('token--hot');
+      token.append(el('span', { className: 'token__hot', text: 'HOT', attrs: { title: '핫핸드: 연속 성공 중' } }));
+    }
     const badge = OPEN_BADGES[match.open?.[slot] ?? 0];
     if (badge && !match.finished) {
       token.append(el('span', { className: `token__open token__open--${badge.tone}`, text: badge.text }));

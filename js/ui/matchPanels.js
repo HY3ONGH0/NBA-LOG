@@ -9,6 +9,8 @@ import { getClockSeconds, getPeriodName, formatClock } from '../engine/match.js'
 import { getAiProfile } from '../engine/ai.js';
 import { createSprite } from './sprite.js';
 import { createBreakdown } from './probabilityPanel.js';
+import { momentumOf, isClutch, timeoutsLeft, canCallTimeout } from '../engine/flow.js';
+import { soundOn } from './sound.js';
 
 /** 확률과 주사위 값 (주사위가 확률보다 작으면 성공) */
 export function diceText(entry) {
@@ -36,15 +38,32 @@ export function createScoreboard(match, rules) {
     ]);
   };
   const offenseName = match.teams[match.offense].name;
-  return el('header', { className: 'scoreboard', attrs: { 'aria-label': `점수 ${match.score.home} 대 ${match.score.away}` } }, [
+  // 샷클락 (v1.07): 행동을 할수록 줄어들고, 마지막 행동이면 빨갛게
+  const shotClock = rules.shotClockByAction[Math.min(match.actionsUsed, rules.shotClockByAction.length - 1)];
+  const lastAction = match.actionsUsed >= rules.maxActions - 1;
+  return el('header', { className: `scoreboard${isClutch(match, rules) ? ' scoreboard--clutch' : ''}`, attrs: { 'aria-label': `점수 ${match.score.home} 대 ${match.score.away}` } }, [
     side('home'),
     el('div', { className: 'scoreboard__center' }, [
       el('span', { className: 'scoreboard__period num', text: getPeriodName(match, rules) }),
       el('span', { className: 'scoreboard__clock num', text: formatClock(getClockSeconds(match, rules)) }),
-      el('span', { className: 'scoreboard__poss', text: match.finished ? '경기 종료' : `공격 ${offenseName} · 행동 ${match.actionsUsed + 1}/${rules.maxActions}` })
-    ]),
+      el('span', { className: 'scoreboard__poss', text: match.finished ? '경기 종료' : `공격 ${offenseName} · 행동 ${match.actionsUsed + 1}/${rules.maxActions}` }),
+      match.finished ? null : el('span', { className: `shotclock num${lastAction ? ' shotclock--last' : ''}`, text: String(shotClock), attrs: { title: '샷클락' } }),
+      createMomentum(match, rules)
+    ].filter(Boolean)),
     side('away')
   ]);
+}
+
+/** 흐름(런) 표시 · 클러치 타임 · 남은 작전 타임 (v1.07) */
+function createMomentum(match, rules) {
+  const parts = [];
+  for (const key of ['home', 'away']) {
+    const momentum = momentumOf(match, rules, key);
+    if (momentum) parts.push(el('span', { className: `momentum momentum--${key} momentum--lv${momentum.level}`, text: `${key === 'home' ? '내 팀' : '상대'} ${momentum.points}-0 런 · ${momentum.label}` }));
+  }
+  if (isClutch(match, rules)) parts.push(el('span', { className: 'momentum momentum--clutch', text: '클러치 타임!' }));
+  parts.push(el('span', { className: 'timeouts', text: `작전 타임 ${timeoutsLeft(match, rules, 'home')} : ${timeoutsLeft(match, rules, 'away')}` }));
+  return el('span', { className: 'scoreboard__flow' }, parts);
 }
 
 // ---------- 지금 상황 ----------
@@ -59,15 +78,17 @@ export function createSituation(match, view, rules) {
   let now;
   if (view.playing) now = view.playingText ?? '결과를 보여 주는 중…';
   else if (match.finished) now = '경기가 끝났어요.';
+  else if (match.offense === 'away') now = '상대 공격 차례예요. 아래에서 수비 작전을 고르세요.';
   else {
     const zone = rules?.court.zones[match.spots?.[match.ball]];
-    now = `${withSubjectParticle(holder)} ${zone ? `${zone.label}에서 ` : ''}공을 잡았어요. 무엇을 할까요?`;
+    const scheme = match.scheme && match.scheme !== 'basic' ? ` 상대 수비: ${rules.defenseSchemes[match.scheme].label}.` : '';
+    now = `${withSubjectParticle(holder)} ${zone ? `${zone.label}에서 ` : ''}공을 잡았어요.${scheme} 무엇을 할까요?`;
   }
   return el('section', { className: `situation${view.playing ? ' situation--playing' : ''}`, attrs: { 'aria-live': 'polite' } }, [
     lines.length ? el('ul', { className: 'situation__lines' }, lines) : null,
     el('div', { className: 'situation__bar' }, [
       el('p', { className: 'situation__now', text: now }),
-      createPlaybackControls(view)
+      createPlaybackControls(view, match, rules)
     ])
   ].filter(Boolean));
 }
@@ -76,21 +97,34 @@ export function createSituation(match, view, rules) {
 const SPEED_LABELS = { normal: '연출 보통', fast: '연출 빠르게', off: '연출 끄기' };
 const SPEED_ORDER = ['normal', 'fast', 'off'];
 
-function createPlaybackControls(view) {
+function createPlaybackControls(view, match, rules) {
   const speed = getState().save.settings.animSpeed ?? 'normal';
   const speedButton = el('button', { className: 'chip-button situation__speed', text: SPEED_LABELS[speed], attrs: { type: 'button', title: '공이 날아가는 연출 속도를 바꿔요' } });
   speedButton.addEventListener('click', () => view.onSpeed(SPEED_ORDER[(SPEED_ORDER.indexOf(speed) + 1) % SPEED_ORDER.length]));
+  const sound = soundOn();
+  const soundButton = el('button', { className: 'chip-button situation__sound', text: sound ? '소리 켬' : '소리 끔', attrs: { type: 'button', 'aria-pressed': String(sound), title: '효과음을 켜고 꺼요' } });
+  soundButton.addEventListener('click', () => view.onSound(!sound));
   if (!view.playing) {
-    const finished = getState().match?.finished;
-    return el('div', { className: 'situation__controls' }, [speedButton, finished ? null : createAssistButton(view.onAssist)].filter(Boolean));
+    const final = getState().match;
+    if (final?.finished) return el('div', { className: 'situation__controls' }, [speedButton, soundButton]);
+    // 작전 타임 (v1.07): 공격 · 수비가 시작될 때만, 경기당 정해진 횟수
+    const left = timeoutsLeft(final, rules, 'home');
+    const timeout = el('button', {
+      className: 'chip-button situation__timeout',
+      text: `작전 타임 (${left})`,
+      attrs: { type: 'button', disabled: !canCallTimeout(final, rules, 'home') || Boolean(view.meter), title: '상대 흐름(연속 득점)을 끊어요. 공격 · 수비가 시작될 때만 쓸 수 있어요.' }
+    });
+    timeout.addEventListener('click', () => view.onTimeout());
+    return el('div', { className: 'situation__controls' }, [speedButton, soundButton, timeout, createAssistButton(view.onAssist, final.offense === 'away')]);
   }
   const skip = el('button', { className: 'chip-button situation__skip', text: '건너뛰기 ▶▶', attrs: { type: 'button' } });
   skip.addEventListener('click', () => view.onSkip());
-  return el('div', { className: 'situation__controls' }, [speedButton, skip]);
+  return el('div', { className: 'situation__controls' }, [speedButton, soundButton, skip]);
 }
 
 // ---------- 행동 버튼 ----------
 export function createActions(match, rules, act, view) {
+  const busy = view.playing || Boolean(view.meter);
   const options = getActionOptions(match, rules);
   // 확률 근거 패널: 마우스를 올리거나 키보드로 고른 행동을 보여 준다 (처음엔 첫 번째 슛)
   const firstEnabled = options.find((o) => !o.disabled) ?? options[0];
@@ -117,7 +151,7 @@ export function createActions(match, rules, act, view) {
     if (option.kind === 'play') b.title = option.desc;
     return b;
   };
-  return el('section', { className: `actions${view.playing ? ' actions--busy' : ''}`, attrs: { 'aria-label': '행동', ...(view.playing ? { inert: '' } : {}) } }, [
+  return el('section', { className: `actions${busy ? ' actions--busy' : ''}`, attrs: { 'aria-label': '행동', ...(busy ? { inert: '' } : {}) } }, [
     el('div', { className: 'actions__row actions__row--main' }, options.filter((o) => o.kind === 'shot' || o.kind === 'drive').map(button)),
     el('div', { className: 'actions__row actions__row--pass' }, options.filter((o) => o.kind === 'pass').map(button)),
     el('div', { className: 'actions__row actions__row--play', attrs: { role: 'group', 'aria-label': '전술' } }, [
@@ -128,8 +162,9 @@ export function createActions(match, rules, act, view) {
   ]);
 }
 
-function createAssistButton(assist) {
-  const button = el('button', { className: 'chip-button actions__assist', text: 'AI에게 맡기기', attrs: { type: 'button', title: '이번 공격을 AI가 대신해요. 기대 득점이 가장 높은 행동을 골라요.' } });
+function createAssistButton(assist, defense = false) {
+  const title = defense ? '수비 작전을 AI가 골라요. 예상 실점이 가장 낮은 작전을 골라요.' : '이번 공격을 AI가 대신해요. 기대 득점이 가장 높은 행동을 골라요.';
+  const button = el('button', { className: 'chip-button actions__assist', text: 'AI에게 맡기기', attrs: { type: 'button', title } });
   button.addEventListener('click', assist);
   return button;
 }

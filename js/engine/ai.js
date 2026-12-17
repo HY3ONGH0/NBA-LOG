@@ -12,6 +12,8 @@ import { createRng, hashSeed } from '../core/rng.js';
 import { getActionOptions } from './probability.js';
 import { takeAction } from './match.js';
 import { projectSuccess } from './possession.js';
+import { schemeIds, findStar, applySchemeShift } from './defense.js';
+import { canCallTimeout } from './flow.js';
 
 /**
  * AI가 행동 하나를 고른다.
@@ -77,14 +79,63 @@ function bestValue(match, rules, depth) {
   return best;
 }
 
-/** 팀에서 능력치 합이 가장 높은 선수의 포지션 */
-function findStar(team) {
-  let best = null;
-  for (const [slot, member] of Object.entries(team.roster)) {
-    const total = Object.values(member.stats).reduce((a, b) => a + b, 0);
-    if (!best || total > best.total) best = { slot, total };
+/**
+ * AI 수비 작전 (v1.07): 작전마다 상대가 할 수 있는 가장 좋은 행동의 기대 득점을 계산하고, 가장 낮은 작전을 고른다.
+ * 실력(skill)이 낮으면 가끔 덜 좋은 작전을 고른다.
+ */
+export function chooseAiDefense(match, rules, profile = {}) {
+  const skill = profile.skill ?? 0.5;
+  const scored = evaluateDefenses(match, rules).sort((a, b) => a.value - b.value);
+  const rng = createRng(hashSeed(match.seed, 'aiDefense', match.possessionNo));
+  // 거의 비슷하게 좋은 작전이 여럿이면 그중에서 고른다 (매번 같은 수비만 하지 않게)
+  const near = scored.filter((item) => item.value <= scored[0].value * rules.ai.defenseNearBest);
+  if (rng.next() < skill) return rng.pick(near).id;
+  return rng.pick(scored.slice(0, 3)).id;
+}
+
+/**
+ * 수비 작전마다 '상대가 가장 잘하면 몇 점을 기대할 수 있나' (예상 실점, 작전 순서 그대로)
+ * 화면의 수비 작전 버튼에도 같은 값을 보여 준다.
+ */
+export function evaluateDefenses(match, rules) {
+  const style = rules.ai.styles.balanced;
+  return schemeIds(rules).map((id) => {
+    // 작전을 고르면 코트가 어떻게 바뀔지 어림잡아 본다 (실제 판정과 다른 주사위)
+    const trial = { ...match, scheme: id, spots: { ...match.spots }, open: { ...match.open } };
+    applySchemeShift(trial, rules, createRng(hashSeed(match.seed, 'aiDefenseGuess', match.possessionNo, id)));
+    const best = Math.max(0, ...scoreOptions(trial, rules, style).map((item) => item.value));
+    return { id, value: best };
+  });
+}
+
+/** AI 작전 타임: 상대가 크게 몰아치고 있으면 흐름을 끊는다 */
+export function wantsTimeout(match, rules, side) {
+  const run = match.run;
+  return canCallTimeout(match, rules, side) && Boolean(run?.side) && run.side !== side && run.points >= rules.flow.aiTimeoutRun;
+}
+
+/**
+ * 공격이 시작될 때 AI 팀이 정할 것: 작전 타임, 수비 작전 (v1.07)
+ * @param {string[]} aiSides - AI가 맡은 팀 ('home' · 'away')
+ */
+export function prepareAiTurn(match, rules, aiSides = ['home', 'away']) {
+  const steps = [];
+  let current = match;
+  const push = (choice) => {
+    const before = current;
+    const start = current.log.length;
+    current = takeAction(current, choice, rules);
+    steps.push({ before, after: current, entries: current.log.slice(start) });
+  };
+  if (current.finished || current.actionsUsed > 0) return { match: current, steps };
+  const defense = current.offense === 'home' ? 'away' : 'home';
+  for (const side of [current.offense, defense]) {
+    if (aiSides.includes(side) && wantsTimeout(current, rules, side)) push({ id: 'timeout', target: side });
   }
-  return best.slot;
+  if (!current.scheme && aiSides.includes(defense)) {
+    push({ id: 'defense', target: chooseAiDefense(current, rules, getAiProfile(current.teams[defense], rules)) });
+  }
+  return { match: current, steps };
 }
 
 /** 팀 정보로 AI 성향을 만든다 */
@@ -98,14 +149,16 @@ export function getAiProfile(team, rules) {
 /**
  * 지금 공격 중인 팀의 공격 한 번을 끝까지 AI로 진행하고, 행동 하나하나를 단계로 남긴다. (v1.05)
  * 화면은 steps로 행동마다 애니메이션을 보여 준다.
+ * aiSides: 작전 타임 · 수비 작전을 AI가 정하는 팀 (v1.07, 화면에서는 'away'만)
  * @returns {{ match: object, steps: { before: object, after: object, entries: object[] }[] }}
  */
-export function playAiPossessionSteps(match, rules, profile = getAiProfile(match.teams[match.offense], rules)) {
+export function playAiPossessionSteps(match, rules, profile = getAiProfile(match.teams[match.offense], rules), aiSides = ['home', 'away']) {
   const side = match.offense;
   const possession = match.possessionNo;
-  const steps = [];
-  let current = match;
-  while (!current.finished && current.offense === side && current.possessionNo === possession && steps.length < 20) {
+  const prepared = prepareAiTurn(match, rules, aiSides);
+  const steps = [...prepared.steps];
+  let current = prepared.match;
+  while (!current.finished && current.offense === side && current.possessionNo === possession && steps.length < 24) {
     const before = current;
     const start = current.log.length;
     const choice = chooseAiAction(current, rules, profile);

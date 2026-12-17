@@ -6,11 +6,14 @@
 import { el } from './dom.js';
 import { RIM_SPOT, LAYUP_SPOT } from './court.js';
 import { createMotion } from './courtMotion.js';
+import { createEvents } from './courtEvents.js';
+import { playSound } from './sound.js';
 
 // 속도 설정 → 시간 배율 (설정 화면에서 고른다)
 export const SPEED_FACTORS = { normal: 1, fast: 0.5, off: 0 };
 
 const SHOT_NAMES = { three: '3점슛', mid: '미드레인지', layup: '레이업', dunk: '덩크' };
+const TIMING_TEXT = { perfect: ' · 퍼펙트 릴리스!', good: ' · 좋은 타이밍', bad: ' · 타이밍 실수' };
 
 /**
  * @param {{ speed: 'normal'|'fast'|'off' }} options
@@ -177,12 +180,14 @@ export function createAnimator({ speed = 'normal' } = {}) {
   async function playPass(entry, event) {
     const from = handOf(entry.side, event.actor);
     if (event.success) {
+      playSound('pass');
       await flyBall(from, handOf(entry.side, event.target), 420, { height: 14 });
       await banner('패스 성공', `${who(entry.side)} · ${entry.text}`, 'info', 600);
       return;
     }
     // 수비가 중간에서 가로챈다
     const thief = handOf(other(entry.side), event.target);
+    playSound('steal');
     await flyBall(from, thief, 380, { height: 10 });
     await Promise.all([jump(other(entry.side), event.target), banner('패스 가로채기!', `${who(entry.side)} 턴오버 · 공수 교대`, 'bad')]);
   }
@@ -206,42 +211,36 @@ export function createAnimator({ speed = 'normal' } = {}) {
     const height = event.action === 'dunk' ? 0 : long ? courtRect().height * 0.42 : courtRect().height * 0.18;
     const duration = event.action === 'dunk' ? 180 : long ? 900 : 520;
     const missSpot = { x: rim.x - 30, y: rim.y + (entry.roll % 2 === 0 ? -22 : 26) };
+    const timing = TIMING_TEXT[event.timing] ?? '';
+    if (event.action !== 'dunk') playSound('shoot');
 
     if (event.success) {
       await flyBall(from, { x: rim.x, y: rim.y - 4 }, duration, { height, peakScale: long ? 1.7 : 1.3 });
+      playSound(event.action === 'dunk' ? 'dunk' : 'swish');
       await Promise.all([
         flyBall({ x: rim.x, y: rim.y - 4 }, { x: rim.x, y: rim.y + 14 }, 160),
         burst(rim, entry.side === 'home' ? 'good' : 'bad'),
         event.action === 'dunk' ? shake(state.court, 6) : Promise.resolve(),
         floatText(`+${event.points}`, { x: rim.x - 20, y: rim.y - 20 }, entry.side === 'home' ? 'good' : 'bad')
       ]);
-      await banner(event.action === 'dunk' ? 'DUNK!' : `${name} 성공!`, `${who(entry.side)} +${event.points}점`, entry.side === 'home' ? 'good' : 'bad');
+      await banner(event.action === 'dunk' ? 'DUNK!' : `${name} 성공!`, `${who(entry.side)} +${event.points}점${timing}`, entry.side === 'home' ? 'good' : 'bad');
+      await events.afterMade(entry, event);
       return;
     }
     // 실패: 림을 맞고 튕겨 나간다
     await flyBall(from, { x: rim.x - 2, y: rim.y - 6 }, duration, { height, peakScale: long ? 1.7 : 1.3 });
     const rimNode = state.court.querySelector('.court__rim');
+    playSound('rim');
     await Promise.all([
       flyBall({ x: rim.x - 2, y: rim.y - 6 }, missSpot, 300, { height: 30, peakScale: 1.3 }),
       shake(rimNode, 3),
       floatText('노골', { x: rim.x - 20, y: rim.y - 24 }, 'miss')
     ]);
-    await banner(`${name} 실패`, `${who(entry.side)} · 림을 맞고 튕겨 나감 → 리바운드 싸움`, 'miss');
-  }
-
-  async function playRebound(entry, event) {
-    const from = state.ballAt ?? rimPx();
-    const to = handOf(event.side, event.actor);
-    await flyBall(from, to, 420, { height: 30, peakScale: 1.2 });
-    await jump(event.side, event.actor);
-    if (event.offensive) {
-      await banner('공격 리바운드!', `${who(event.side)} · 골밑에서 한 번 더 기회`, event.side === 'home' ? 'good' : 'bad');
-    } else {
-      await banner('수비 리바운드', `${who(event.side)} 공 · 공수 교대`, event.side === 'home' ? 'good' : 'info');
-    }
+    await banner(`${name} 실패`, `${who(entry.side)} · 림을 맞고 튕겨 나감${timing}`, 'miss');
   }
 
   const motion = createMotion({ state, run, token, handOf, spotToPx, moveToken, flyBall, placeBall, ensureBall, banner, jump, who, other });
+  const events = createEvents({ state, run, handOf, flyBall, banner, jump, who, other, floatText, rimPx });
 
   async function playEntry(entry) {
     const event = entry.event;
@@ -250,8 +249,14 @@ export function createAnimator({ speed = 'normal' } = {}) {
     else if (event.kind === 'drive') await motion.playDrive(entry, event);
     else if (event.kind === 'play') await motion.playTactic(entry, event);
     else if (event.kind === 'shot') await playShot(entry, event);
-    else if (event.kind === 'rebound') await playRebound(entry, event);
-    else if (event.kind === 'period') await banner(`${event.label} 종료`, event.overtime ? '동점! 연장전으로' : entry.text.split(' · ').slice(1).join(' · '), 'end');
+    else if (event.kind === 'rebound') await events.playRebound(entry, event);
+    else if (event.kind === 'block') await events.playBlock(entry, event);
+    else if (event.kind === 'andOne') await events.playAndOne(entry, event);
+    else if (event.kind === 'fastBreak') await events.playFastBreak(entry, event);
+    else if (event.kind === 'timeout') await events.playTimeout(entry, event);
+    else if (event.kind === 'scheme') await events.playScheme(entry, event);
+    if (event.kind === 'period' || event.kind === 'end') playSound('buzzer');
+    if (event.kind === 'period') await banner(`${event.label} 종료`, event.overtime ? '동점! 연장전으로' : entry.text.split(' · ').slice(1).join(' · '), 'end');
     else if (event.kind === 'end') await banner('경기 종료', entry.text.split(' · ').slice(1).join(' · '), 'end');
     await wait(80);
   }

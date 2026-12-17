@@ -9,6 +9,8 @@ const COLUMNS = [
   { key: 'three', label: '3점' },
   { key: 'ast', label: '어시' },
   { key: 'reb', label: '리바' },
+  { key: 'stl', label: '스틸' },
+  { key: 'blk', label: '블록' },
   { key: 'tov', label: '턴오버' }
 ];
 
@@ -27,6 +29,8 @@ export function createBoxScore(match, side, mvpSlot = null) {
       three: `${stat.tpm}/${stat.tpa}`,
       ast: stat.ast,
       reb: stat.reb,
+      stl: stat.stl ?? 0,
+      blk: stat.blk ?? 0,
       tov: stat.tov
     };
     return el('tr', { className: isMvp ? 'box-score__mvp' : '' }, [

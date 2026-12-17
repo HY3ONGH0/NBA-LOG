@@ -2,7 +2,7 @@
 // settings.js : 설정 화면 (저장 정보, 저장 초기화, 개발용 코인)
 // =========================================
 import { el } from './dom.js';
-import { getState, resetAllData, addDevCoin, addDevShard } from '../core/state.js';
+import { getState, resetAllData, addDevCoin, addDevShard, setSetting } from '../core/state.js';
 import { getActiveSaveKey } from '../core/save.js';
 
 /**
@@ -36,6 +36,13 @@ export function renderSettings({ goTo, version }) {
           ]),
           el('p', { className: 'settings__note', text: '진행 상황은 바뀔 때마다 자동 저장돼요. 다른 브라우저나 기기와는 공유되지 않아요.' })
         ]),
+        createSection('경기 설정', [
+          el('div', { className: 'settings__buttons' }, [
+            createToggle('효과음', save.settings.sound !== false, (on) => setSetting('sound', on), redraw),
+            createToggle('슛 타이밍 미터', save.settings.shotMeter !== false, (on) => setSetting('shotMeter', on), redraw)
+          ]),
+          el('p', { className: 'settings__note', text: '슛 타이밍 미터를 끄면 슛 버튼을 누르는 즉시 보정 없이 쏴요. 경기 화면의 "소리" 버튼으로도 효과음을 바꿀 수 있어요.' })
+        ]),
         createSection('저장 초기화', [
           el('p', { className: 'settings__note', text: '카드, Coin, Shard, 라인업이 모두 처음 상태로 돌아가요. 되돌릴 수 없어요.' }),
           createResetControls(view, redraw)
@@ -58,6 +65,16 @@ function createSection(title, children) {
     el('h2', { className: 'settings__title', text: title }),
     ...children
   ]);
+}
+
+/** 켬 / 끔 버튼 (v1.07) */
+function createToggle(label, on, change, redraw) {
+  const button = el('button', { className: 'chip-button', text: `${label}: ${on ? '켬' : '끔'}`, attrs: { type: 'button', 'aria-pressed': String(on) } });
+  button.addEventListener('click', () => {
+    change(!on);
+    redraw();
+  });
+  return button;
 }
 
 function pair(label, value) {

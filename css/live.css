@@ -1,0 +1,176 @@
+/* =========================================
+   live.css : 살아 있는 경기 화면 (v1.07)
+   드리블 · 수비 스텝 · 핫핸드 · 득점 번쩍 · 관중 · 샷클락 · 흐름 · 슛 미터 · 수비 작전
+   ========================================= */
+
+/* ----- 코트 위 선수 ----- */
+/* 공 가진 선수: 공이 바닥에 튄다 (드리블) */
+.court:not(.court--playing) .token--ball .token__ball { animation: dribble 0.42s cubic-bezier(0.5, 0, 0.5, 1) infinite alternate; }
+
+@keyframes dribble {
+  from { transform: translateY(-6px); }
+  to { transform: translateY(12px) scaleY(0.85); }
+}
+
+/* 수비수: 옆으로 스텝 (공 가진 선수를 막는 수비는 더 바쁘게) */
+.court:not(.court--playing) .token--def .sprite { animation: def-shuffle 1.1s ease-in-out infinite; }
+.court:not(.court--playing) .token--onball .sprite { animation-duration: 0.5s; }
+
+@keyframes def-shuffle {
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+
+/* 핫핸드: 발밑이 불타고 머리 옆에 HOT */
+.token--hot .token__shadow { background: radial-gradient(circle, #ffd23f 0%, #ff6a00 55%, rgba(255, 60, 0, 0) 75%); animation: hot-flicker 0.5s ease-in-out infinite alternate; }
+
+.token__hot {
+  position: absolute;
+  top: 2px;
+  left: -22px;
+  padding: 0 3px;
+  background: #ff6a00;
+  color: #1a0e05;
+  font-family: var(--font-num);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 12px;
+}
+
+@keyframes hot-flicker {
+  to { opacity: 0.6; transform: scaleX(1.15); }
+}
+
+/* ----- 득점 연출 ----- */
+.fx-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border: 6px solid;
+  pointer-events: none;
+}
+
+.fx-flash--home { border-color: var(--accent); box-shadow: inset 0 0 60px rgba(255, 138, 61, 0.55); }
+.fx-flash--away { border-color: #ff5c6c; box-shadow: inset 0 0 60px rgba(255, 92, 108, 0.45); }
+
+.fx-float--crowd { color: #ffe08a; font-family: var(--font-title); font-size: 20px; font-weight: 400; }
+.fx-banner--hot { color: #ff8a3d; }
+
+/* ----- 스코어보드: 샷클락 · 흐름 · 클러치 ----- */
+.scoreboard__center { position: relative; }
+
+.shotclock {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  min-width: 34px;
+  padding: 2px 4px;
+  border: 2px solid #3a4256;
+  background: #0b0e15;
+  color: #ffd23f;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.shotclock--last { border-color: #ff5c6c; color: #ff5c6c; animation: clock-pulse 0.6s ease-in-out infinite alternate; }
+
+@keyframes clock-pulse {
+  to { box-shadow: 0 0 12px rgba(255, 92, 108, 0.8); }
+}
+
+.scoreboard__flow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 8px;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.timeouts { color: var(--text-muted); }
+.momentum { font-weight: 700; }
+.momentum--home { color: var(--accent); }
+.momentum--away { color: #ff8f8f; }
+.momentum--lv2 { animation: clock-pulse 0.8s ease-in-out infinite alternate; }
+.momentum--clutch { color: var(--rarity-legendary); }
+.scoreboard--clutch { box-shadow: inset 0 -3px 0 var(--rarity-legendary); }
+
+/* ----- 슛 타이밍 미터 ----- */
+.court-wrap { position: relative; }
+
+.shot-meter {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(70%, 520px);
+  padding: 10px 16px 12px;
+  border: 3px solid var(--accent);
+  background: rgba(8, 10, 15, 0.94);
+  box-shadow: 4px 4px 0 #000;
+  color: var(--text);
+  font-family: var(--font-body);
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.shot-meter:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.shot-meter__title { font-size: 14px; font-weight: 700; }
+
+.shot-meter__bar {
+  position: relative;
+  height: 22px;
+  border: 2px solid #000;
+  background: linear-gradient(90deg, #5a1a22, #2a1a1a 30%, #2a1a1a 70%, #5a1a22);
+}
+
+.shot-meter__good,
+.shot-meter__perfect { position: absolute; top: 0; bottom: 0; }
+.shot-meter__good { background: #1f6b3e; }
+.shot-meter__perfect { background: #b6ff7a; }
+
+.shot-meter__needle {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 4px;
+  background: #fff;
+  box-shadow: 0 0 6px #fff;
+  transform: translateX(-50%);
+}
+
+.shot-meter__result { min-height: 18px; font-size: 14px; font-weight: 700; }
+.shot-meter--perfect { border-color: #b6ff7a; }
+.shot-meter--perfect .shot-meter__result { color: #b6ff7a; }
+.shot-meter--good .shot-meter__result { color: #5fe39a; }
+.shot-meter--bad { border-color: #ff5c6c; }
+.shot-meter--bad .shot-meter__result { color: #ff8f8f; }
+.shot-meter--none .shot-meter__result { color: var(--text-muted); }
+
+/* ----- 수비 작전 ----- */
+.defense__title { margin: 0; font-size: 14px; }
+.defense__title b { color: #6fb3ff; }
+.actions__row--defense { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.action--defense { border-color: #3b4f7a; }
+.action--defense:not(:disabled) { border-color: #6fb3ff; }
+.action--best:not(:disabled) { border-color: #5fe39a; box-shadow: 3px 3px 0 #000, 0 0 10px rgba(95, 227, 154, 0.35); }
+.defense__info { min-height: 36px; margin: 0; padding: 8px 12px; border: 2px solid #3b4f7a; background: var(--surface); font-size: 13px; }
+
+.situation__timeout:not(:disabled) { border-color: #ffd23f; color: #ffd23f; }
+
+@media (max-width: 900px) {
+  .actions__row--defense { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shot-meter { width: 92%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .court .token--ball .token__ball,
+  .court .token--def .sprite,
+  .token--hot .token__shadow,
+  .shotclock--last,
+  .momentum--lv2 { animation: none; }
+}

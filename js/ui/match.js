@@ -1,17 +1,19 @@
 // =========================================
-// match.js (ui) : 경기 화면 진행 (v0.7, 애니메이션 재생 v1.05)
+// match.js (ui) : 경기 화면 진행 (v0.7, 애니메이션 재생 v1.05, 수비 턴 · 슛 미터 v1.07)
 // 계산은 엔진이 바로 끝내고, 화면은 행동 하나하나를 차례대로 애니메이션으로 보여 준다.
-//  1) 내가 행동을 고르면 → 결과 계산 → 상대 공격까지 계산 (state에는 최종 결과가 바로 저장됨)
-//  2) 그동안 생긴 행동들을 '단계'로 모아서 코트 위에서 순서대로 재생
-//  3) 재생이 끝나면 다음 행동 버튼이 다시 열린다
+//  1) 내 공격: 행동을 고르면 (슛은 타이밍 미터를 거쳐) 결과 계산
+//  2) 상대 공격: 먼저 내가 수비 작전을 고르고 → 상대 AI가 공격
+//  3) 그동안 생긴 행동들을 '단계'로 모아서 코트 위에서 순서대로 재생 (state에는 최종 결과가 바로 저장됨)
 // =========================================
 import { el } from './dom.js';
 import { getState, setMatch, setSetting } from '../core/state.js';
 import { takeAction } from '../engine/match.js';
-import { playAiPossessionSteps } from '../engine/ai.js';
+import { playAiPossessionSteps, prepareAiTurn, chooseAiDefense } from '../engine/ai.js';
 import { createCourt } from './court.js';
 import { createMatchResult } from './matchResult.js';
 import { createAnimator } from './courtAnimation.js';
+import { createShotMeter } from './shotMeter.js';
+import { createDefensePanel } from './defensePanel.js';
 import {
   createScoreboard, createSituation, createActions, createHandlerPanel, createLog, createLeave, optionKey
 } from './matchPanels.js';
@@ -28,6 +30,7 @@ export function renderMatch({ goTo }) {
     playing: false,      // 애니메이션 재생 중이면 행동 버튼을 잠근다
     playingText: null,
     animator: null,
+    meter: null,         // 슛 타이밍 미터를 보여 주는 중이면 { option }
     confirmingLeave: false,
     focusKey: null,
     onSkip: () => view.animator?.skip(),
@@ -38,8 +41,14 @@ export function renderMatch({ goTo }) {
       if (view.playing) root.querySelector('.situation__speed').textContent = { normal: '연출 보통', fast: '연출 빠르게', off: '연출 끄기' }[speed];
       else redraw(view.shown);
     },
+    onSound: (on) => {
+      setSetting('sound', on);
+      if (!view.playing) redraw(view.shown);
+      else root.querySelector('.situation__sound').textContent = on ? '소리 켬' : '소리 끔';
+    },
     onLeave: () => view.animator?.skip(),
     onAssist: () => assist(),
+    onTimeout: () => timeout(),
     shown: null          // 지금 화면에 그려진 경기 상태 (재생 중에는 중간 상태)
   };
 
@@ -50,12 +59,23 @@ export function renderMatch({ goTo }) {
     return root;
   }
 
-  /** 상대 공격 차례가 끝날 때까지 AI로 진행하고 단계들을 모은다 */
-  function collectOpponentSteps(match) {
+  /**
+   * 내가 고를 차례가 올 때까지 진행한다.
+   * - 내 공격 시작: 상대 AI가 작전 타임 · 수비 작전을 정하고 멈춤 (내가 행동을 고를 차례)
+   * - 상대 공격: 내가 수비 작전을 아직 안 골랐으면 멈춤, 골랐으면 상대 AI가 공격
+   */
+  function advance(match) {
     const steps = [];
     let current = match;
-    while (!current.finished && current.offense === 'away') {
-      const result = playAiPossessionSteps(current, rules);
+    while (!current.finished) {
+      if (current.offense === 'home') {
+        const prepared = prepareAiTurn(current, rules, ['away']);
+        steps.push(...prepared.steps);
+        current = prepared.match;
+        break;
+      }
+      if (!current.scheme) break;
+      const result = playAiPossessionSteps(current, rules, undefined, ['away']);
       steps.push(...result.steps);
       current = result.match;
     }
@@ -69,24 +89,56 @@ export function renderMatch({ goTo }) {
     play(startMatch, steps);
   }
 
-  function act(option) {
-    if (view.playing) return;
-    view.focusKey = optionKey(option);
-    const before = getState().match;
-    const after = takeAction(before, { id: option.id, target: option.target }, rules);
+  /** 한 가지를 고른 뒤 (행동 · 수비 작전 · 작전 타임) 내 차례가 다시 올 때까지 진행하고 재생 */
+  function proceed(before, choice) {
+    const after = takeAction(before, choice, rules);
     const mine = { before, after, entries: after.log.slice(before.log.length) };
-    const opponent = collectOpponentSteps(after);
-    commitAndPlay(before, [mine, ...opponent.steps], opponent.match);
+    const rest = advance(after);
+    commitAndPlay(before, [mine, ...rest.steps], rest.match);
   }
 
-  // 내 공격을 AI에게 맡기기 (v0.9): 같은 AI가 실력 높게, 고르게 공격
-  function assist() {
+  function act(option) {
+    if (view.playing || view.meter) return;
+    view.focusKey = optionKey(option);
+    const meterOn = getState().save.settings.shotMeter !== false;
+    if (option.kind === 'shot' && meterOn) {
+      view.meter = { option };
+      redraw(getState().match);
+      root.querySelector('.shot-meter')?.focus();
+      return;
+    }
+    proceed(getState().match, { id: option.id, target: option.target });
+  }
+
+  /** 슛 미터가 끝나면 그 타이밍으로 슛 */
+  function shoot(option, timing) {
+    view.meter = null;
+    proceed(getState().match, { id: option.id, target: option.target, timing });
+  }
+
+  function defend(schemeId) {
     if (view.playing) return;
     view.focusKey = null;
+    proceed(getState().match, { id: 'defense', target: schemeId });
+  }
+
+  function timeout() {
+    if (view.playing || view.meter) return;
+    proceed(getState().match, { id: 'timeout', target: 'home' });
+  }
+
+  // 내 공격 · 내 수비를 AI에게 맡기기 (v0.9, 수비 v1.07)
+  function assist() {
+    if (view.playing || view.meter) return;
+    view.focusKey = null;
     const before = getState().match;
-    const mine = playAiPossessionSteps(before, rules, { style: 'balanced', skill: rules.ai.assistSkill });
-    const opponent = collectOpponentSteps(mine.match);
-    commitAndPlay(before, [...mine.steps, ...opponent.steps], opponent.match);
+    if (before.offense === 'away') {
+      defend(chooseAiDefense(before, rules, { skill: rules.ai.assistSkill }));
+      return;
+    }
+    const mine = playAiPossessionSteps(before, rules, { style: 'balanced', skill: rules.ai.assistSkill }, ['away']);
+    const rest = advance(mine.match);
+    commitAndPlay(before, [...mine.steps, ...rest.steps], rest.match);
   }
 
   async function play(startMatch, steps) {
@@ -111,18 +163,28 @@ export function renderMatch({ goTo }) {
     redraw(getState().match);
   }
 
+  /** 아래쪽 조작 칸: 내 공격이면 행동 버튼 (슛 미터 중이면 미터), 상대 공격이면 수비 작전 */
+  function createControls(final) {
+    if (final.finished && !view.playing) return null;
+    if (final.offense === 'away' && !final.finished) return createDefensePanel(final, rules, defend, view);
+    return createActions(final, rules, act, view);
+  }
+
   /** shownMatch: 화면에 그릴 경기 상태 (재생 중에는 중간 상태, 끝나면 최종 상태) */
   function redraw(shownMatch = getState().match) {
     view.shown = shownMatch;
     const match = shownMatch;
     const final = getState().match;
+    const meter = view.meter && !view.playing
+      ? createShotMeter({ option: view.meter.option, handler: final.teams.home.roster[final.ball], rules, onDone: (grade) => shoot(view.meter.option, grade) })
+      : null;
     root.replaceChildren(
       createScoreboard(match, rules),
       el('div', { className: 'match__body' }, [
         el('div', { className: 'match__main' }, [
-          el('div', { className: 'court-wrap' }, [createCourt(match, rules)]),
+          el('div', { className: 'court-wrap' }, [createCourt(match, rules), meter].filter(Boolean)),
           createSituation(match, view, rules),
-          final.finished && !view.playing ? null : createActions(final, rules, act, view)
+          createControls(final)
         ].filter(Boolean)),
         el('aside', { className: 'match__side' }, [
           // 재생 중 상대 공격 장면에서는 내 팀 선수 칸을 마지막 상태로 둔다
@@ -134,18 +196,19 @@ export function renderMatch({ goTo }) {
     );
     if (final.finished && !view.playing) {
       root.append(createMatchResult(final, data, { goTo }));
-    } else if (view.focusKey && !view.playing) {
+    } else if (view.focusKey && !view.playing && !view.meter) {
       root.querySelector(`[data-key="${view.focusKey}"]:not(:disabled)`)?.focus();
     }
   }
 
-  // 들어왔는데 상대 공격 차례면 (예: 상대가 먼저 공격하는 쿼터) 상대 공격부터 재생
+  // 들어왔을 때: 상대 AI가 정할 것이 있으면 먼저 진행 (예: 내 공격 전 상대 수비 작전)
+  // (화면이 페이지에 붙은 뒤에 재생해야 하므로 다음 차례로 미룬다)
   const start = getState().match;
-  if (!start.finished && start.offense === 'away') {
-    const opponent = collectOpponentSteps(start);
-    commitAndPlay(start, opponent.steps, opponent.match);
-  } else {
-    redraw(start);
+  const first = advance(start);
+  redraw(start);
+  if (first.steps.length) {
+    setMatch(first.match);
+    setTimeout(() => play(start, first.steps), 0);
   }
   return root;
 }

@@ -171,7 +171,8 @@
         },
         "starBonus": 1.15
       }
-    }
+    },
+    "defenseNearBest": 1.05
   },
   "court": {
     "_설명": "코트 위 자리. x · y는 화면 좌표(%), area: three(3점 라인 밖) · mid(자유투 라인 근처) · post(골밑 옆) · rim(림 바로 앞)",
@@ -538,6 +539,183 @@
         "partnerOpen": -1,
         "text": "수비가 읽고 막았어요"
       }
+    }
+  },
+  "shotClockByAction": [
+    24,
+    16,
+    8
+  ],
+  "flow": {
+    "_설명": "경기 흐름 (v1.07). 확률은 %. run = 상대가 득점하지 못하는 동안 한 팀이 연속으로 넣은 점수",
+    "momentum": [
+      {
+        "run": 6,
+        "bonus": 2,
+        "label": "흐름 탔다"
+      },
+      {
+        "run": 10,
+        "bonus": 4,
+        "label": "분위기 장악"
+      }
+    ],
+    "hotHand": {
+      "makes": 3,
+      "bonus": 5,
+      "label": "핫핸드"
+    },
+    "timeouts": 2,
+    "aiTimeoutRun": 8,
+    "fastBreak": {
+      "base": 30,
+      "speedFactor": 1.2,
+      "min": 10,
+      "max": 60,
+      "bonus": 5,
+      "label": "속공"
+    },
+    "andOne": {
+      "base": 9,
+      "strengthFactor": 0.3,
+      "min": 3,
+      "max": 22,
+      "freeThrowBase": 72,
+      "freeThrowFactor": 0.6,
+      "freeThrowMin": 40,
+      "freeThrowMax": 95
+    },
+    "block": {
+      "inside": {
+        "base": 18,
+        "factor": 0.6
+      },
+      "mid": {
+        "base": 0,
+        "factor": 0.3
+      },
+      "center": 80,
+      "min": 0,
+      "max": 35
+    },
+    "clutchPossessions": 4,
+    "clutchMargin": 5
+  },
+  "defenseSchemes": {
+    "_설명": "수비 작전 (v1.07). mods: 상대 행동 확률 보정, plays: 전술별 보정, starOnly: 상대 에이스가 공을 가졌을 때만, open: 작전을 고른 순간 상대 선수 오픈 변화, gap: 화면에서 수비 간격 변화",
+    "basic": {
+      "label": "기본 수비",
+      "desc": "각자 맡은 선수를 막아요",
+      "mods": {},
+      "plays": {}
+    },
+    "press": {
+      "label": "압박 수비",
+      "desc": "공 가진 선수에게 바짝 붙어요. 패스 · 슛을 어렵게 하지만, 다른 선수가 비거나 돌파에 뚫리기 쉬워요",
+      "mods": {
+        "pass": -5,
+        "three": -2,
+        "drive": 8,
+        "layup": 3,
+        "dunk": 3
+      },
+      "plays": {
+        "pickAndRoll": -2,
+        "pickAndPop": -2,
+        "offBallScreen": -2,
+        "isolation": -2,
+        "postUp": -2,
+        "backdoorCut": 8
+      },
+      "open": {
+        "perimeterChance": 30
+      },
+      "gap": {
+        "handler": -0.1
+      }
+    },
+    "paint": {
+      "label": "골밑 사수",
+      "desc": "모두 골밑으로 모여요. 돌파 · 레이업 · 덩크 · 포스트업은 막지만, 밖에서는 오픈 3점을 내줘요",
+      "mods": {
+        "drive": -8,
+        "layup": -7,
+        "dunk": -7,
+        "mid": -2
+      },
+      "plays": {
+        "postUp": -8,
+        "backdoorCut": -8,
+        "pickAndRoll": -4
+      },
+      "open": {
+        "perimeterChance": 35
+      },
+      "gap": {
+        "perimeter": 0.15
+      }
+    },
+    "double": {
+      "label": "에이스 더블팀",
+      "desc": "상대 에이스에게 두 명이 붙어요. 에이스는 막지만 다른 한 명이 비어요",
+      "mods": {
+        "three": -9,
+        "mid": -9,
+        "drive": -9,
+        "layup": -9,
+        "dunk": -9
+      },
+      "plays": {
+        "pickAndRoll": -6,
+        "isolation": -9,
+        "postUp": -6,
+        "pickAndPop": -6,
+        "offBallScreen": -6,
+        "backdoorCut": -6
+      },
+      "starOnly": true,
+      "open": {
+        "star": -1,
+        "leftOpen": 2
+      }
+    },
+    "switch": {
+      "label": "스위치 수비",
+      "desc": "스크린이 오면 막는 선수를 바꿔요. 스크린 전술은 막지만 키 차이(미스매치)가 생겨요",
+      "mods": {},
+      "plays": {
+        "pickAndRoll": -8,
+        "pickAndPop": -8,
+        "offBallScreen": -8,
+        "postUp": 6,
+        "isolation": 4
+      }
+    }
+  },
+  "shotMeter": {
+    "_설명": "슛 타이밍 미터 (v1.07). 바늘이 왔다 갔다 하고, 가운데에 멈출수록 좋아요. 넓이는 가운데에서 양쪽으로 몇 %인지",
+    "periodMs": 1400,
+    "timeoutMs": 4500,
+    "perfect": {
+      "half": 3,
+      "bonus": 6,
+      "label": "퍼펙트 릴리스"
+    },
+    "good": {
+      "half": 11,
+      "statFactor": 0.25,
+      "minHalf": 6,
+      "maxHalf": 18,
+      "bonus": 3,
+      "label": "좋은 타이밍"
+    },
+    "bad": {
+      "bonus": -5,
+      "label": "타이밍 실수"
+    },
+    "none": {
+      "bonus": 0,
+      "label": "타이밍 없음"
     }
   }
 }

@@ -2,14 +2,23 @@
 // possession.js : 공격 한 번 안에서 코트가 바뀌는 규칙 (v1.06, 순수 함수)
 // - 공격 시작 대형 + 첫 움직임
 // - 패스 · 돌파 · 전술이 성공했을 때 자리 · 오픈 · 공 위치
+// - 리바운드 · 공격 끝 (공격권 넘기기, 쿼터 · 경기 끝, 속공 확인) (v1.07에 match.js에서 옮겨 옴)
 // match.js(실제 진행)와 ai.js(미리 내다보기)가 함께 쓴다.
 // =========================================
 import { createRng, hashSeed } from '../core/rng.js';
 import { applyFormation, applySpot, setOpen, areaOf, moveOffBall } from './movement.js';
 import { applyPlaySuccess } from './tactics.js';
+import { applyFastBreakLayout, rollFastBreak } from './flow.js';
+import { getPeriodLength, getPeriodName, addLog } from './matchClock.js';
+import { clamp } from './probability.js';
 
 /** 공격 시작: 기본 대형으로 서고, 공 없는 선수들이 한 번 움직인다 (v1.06) */
 export function setUpPossession(match, rules) {
+  // 속공이면 수비가 자리 잡기 전에 달려 나간다 (v1.07)
+  if (match.fastBreak) {
+    applyFastBreakLayout(match, rules);
+    return;
+  }
   applyFormation(match, rules);
   moveOffBall(match, rules, createRng(hashSeed(match.seed, match.possessionNo, 'setup')));
 }
@@ -44,4 +53,89 @@ export function projectSuccess(match, rules, option) {
   const next = { ...match, spots: { ...match.spots }, open: { ...match.open } };
   applySuccess(next, rules, option);
   return next;
+}
+
+/** 슛 실패 후 리바운드. 공격 리바운드면 골밑에서 한 번 더 기회. */
+export function resolveRebound(match, rules, rng) {
+  const offense = match.offense;
+  const defense = offense === 'home' ? 'away' : 'home';
+  const offReb = averageStat(match.teams[offense], 'REBOUND');
+  const defReb = averageStat(match.teams[defense], 'REBOUND');
+  const r = rules.rebound;
+  const chance = clamp(r.offensiveBase + (offReb - defReb) * r.factor, r.min, r.max);
+  const canOffensive = match.offensiveRebounds < r.maxOffensivePerPossession;
+  const side = canOffensive && rng.next() * 100 < chance ? offense : defense;
+  const slot = pickRebounder(match.teams[side], rng);
+  match.box[side][slot].reb += 1;
+  const name = match.teams[side].roster[slot].player.nameKo;
+
+  if (side === offense) {
+    addLog(match, rules, `${name} 공격 리바운드!`, 'info', null, { kind: 'rebound', side, actor: slot, offensive: true });
+    match.ball = slot;
+    applySpot(match, slot, 'rim');
+    setOpen(match, slot, 0);
+    match.inPaint = true;
+    match.lastPasser = null;
+    match.lastMove = 'rebound';
+    match.actionsUsed = rules.maxActions - 1; // 한 번 더 슛할 기회
+    match.offensiveRebounds += 1;
+  } else {
+    addLog(match, rules, `${name} 수비 리바운드`, 'info', null, { kind: 'rebound', side, actor: slot, offensive: false });
+    endPossession(match, rules, { slot, rng });
+  }
+}
+
+/** 리바운드를 잡을 선수: REBOUND가 높을수록 잘 잡는다 */
+function pickRebounder(team, rng) {
+  const weights = {};
+  for (const [slot, member] of Object.entries(team.roster)) weights[slot] = member.stats.REBOUND;
+  return rng.weighted(weights);
+}
+
+function averageStat(team, key) {
+  const values = Object.values(team.roster).map((member) => member.stats[key]);
+  return values.reduce((a, b) => a + b, 0) / values.length;
+}
+
+/**
+ * 공격이 끝나면 공격권을 넘기고, 쿼터 · 경기 끝을 확인한다
+ * @param {{ slot: string, rng: object }|null} steal - 스틸 · 수비 리바운드로 끝났으면 공을 잡은 선수 (속공 확인용, v1.07)
+ */
+export function endPossession(match, rules, steal = null) {
+  match.possessionNo += 1;
+  match.periodPossessions += 1;
+  match.offense = match.offense === 'home' ? 'away' : 'home';
+  match.ball = 'PG';
+  match.actionsUsed = 0;
+  match.inPaint = false;
+  match.lastPasser = null;
+  match.lastMove = null;
+  match.offensiveRebounds = 0;
+  match.scheme = null;
+  match.fastBreak = null;
+
+  if (match.periodPossessions < getPeriodLength(match, rules)) {
+    const fastBreak = steal && rollFastBreak(match, rules, steal.rng, steal.slot);
+    setUpPossession(match, rules);
+    if (fastBreak) {
+      const team = match.teams[match.offense];
+      addLog(match, rules, `${team.roster[match.ball].player.nameKo} 속공!`, 'info', null, { kind: 'fastBreak', actor: match.ball });
+    }
+    return;
+  }
+
+  // 쿼터 끝
+  const tied = match.score.home === match.score.away;
+  if (match.period >= rules.periods && !tied) {
+    match.finished = true;
+    addLog(match, rules, `경기 종료 · ${match.score.home}-${match.score.away}`, 'end', null, { kind: 'end' });
+    return;
+  }
+  const label = getPeriodName(match, rules);
+  match.period += 1;
+  match.periodPossessions = 0;
+  // 홀수 쿼터는 홈, 짝수 쿼터는 원정이 먼저 공격
+  match.offense = match.period % 2 === 1 ? 'home' : 'away';
+  addLog(match, rules, `${label} 종료 · ${match.score.home}-${match.score.away}${match.period > rules.periods ? ' · 연장전!' : ''}`, 'end', null, { kind: 'period', label, overtime: match.period > rules.periods });
+  setUpPossession(match, rules);
 }

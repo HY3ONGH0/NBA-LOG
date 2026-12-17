@@ -46,7 +46,19 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '4. 상대 팀과 AI',
+      title: '4. 스킬',
+      lines: [
+        '카드마다 고유 스킬이 있어요. 카드 상세에서 스킬 설명과 종류(패시브 · 액티브)를 볼 수 있어요.',
+        '패시브 스킬은 조건이 맞으면 저절로 켜져요. 예: Corner Three는 코너에서 3점, Catch & Shoot은 패스 직후 3점, Euro Step은 돌파 직후 레이업 · 덩크.',
+        '스킬 보정은 확률 근거 패널에 보라색 ✦ 칩으로 나와요. 상대 수비수의 스킬(Defensive Anchor 등)은 "상대 ✦" 칩으로 내 확률을 깎아요.',
+        '액티브 스킬은 경기당 횟수가 정해져 있고, 행동 버튼 아래 "스킬" 줄에서 직접 써요. 쓴 공격 동안만 켜지고 주사위나 행동 횟수를 쓰지 않아요.',
+        '공격 스킬: Step-Back(공을 잡은 선수, 오픈 +1과 점프슛 UP) · The King(팀 전체 슛 UP). 수비 스킬: Lockdown(상대 공격이 시작될 때, 수비 작전을 고르기 전에 써서 상대 에이스 전담 마크).',
+        '스킬이 힘을 보태면 코트에 ✦ 이름이 떠오르고, 기록에 [스킬 이름]이 붙어요. 상대 AI도 스킬을 써요.',
+        '체력 · Confidence와 이어진 효과(Mamba Mentality의 체력, The King의 Confidence)는 그 시스템이 생기는 v1.3 · v1.4에서 추가돼요 (준비 중).'
+      ]
+    },
+    {
+      title: '5. 상대 팀과 AI',
       lines: [
         '난이도가 높을수록 상대 선수 레벨이 높고, AI가 기대 득점이 높은 행동을 더 정확하게 골라요.',
         '팀마다 성향이 달라요: 고르게 공격 · 3점슛 위주 · 골밑 위주 · 에이스 위주.',
@@ -54,7 +66,7 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '5. 보상과 성장',
+      title: '6. 보상과 성장',
       lines: [
         `이기면 난이도에 따라 ${rewards.coin['1'].win}~${rewards.coin['4'].win} Coin, 져도 ${rewards.coin['1'].loss}~${rewards.coin['4'].loss} Coin을 받아요. Shard도 함께 받아요.`,
         `팀마다 처음 이기면 첫 승 보너스 +${rewards.firstWinBonus.coin} Coin · +${rewards.firstWinBonus.shard} Shard!`,
@@ -63,7 +75,7 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '6. 카드 모으기',
+      title: '7. 카드 모으기',
       lines: [
         '팩 상점에서 Coin으로 팩을 열어 카드를 모아요. 이미 가진 카드가 나오면 Shard와 중복 카드가 쌓여요.',
         '카드 상세에서 Shard로 훈련하고, 중복 카드로 한계 돌파를 하면 카드가 HOLO → PRISM → EX로 화려해져요.',

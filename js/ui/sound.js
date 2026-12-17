@@ -94,6 +94,7 @@ const SOUNDS = {
     tone(ctx, { from: 880, duration: 0.1, type: 'triangle', volume: 0.2 });
     tone(ctx, { from: 1320, duration: 0.16, type: 'triangle', volume: 0.2, delay: 0.08 });
   },
+  skill: (ctx) => tone(ctx, { from: 520, to: 1040, duration: 0.22, type: 'triangle', volume: 0.16 }),
   tick: (ctx) => tone(ctx, { from: 1000, duration: 0.03, type: 'square', volume: 0.05 })
 };
 

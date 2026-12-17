@@ -103,27 +103,36 @@ export function applyFastBreakLayout(match, rules) {
 }
 
 // ---------- 앤드원 · 블록 ----------
-/** 레이업 · 덩크 성공 때 파울을 얻으면 자유투 하나 */
-export function rollAndOne(match, rules, rng, slot) {
+/**
+ * 레이업 · 덩크 성공 때 파울을 얻으면 자유투 하나
+ * @param {{ andOne:number, freeThrow:number }} [extra] - 스킬 보너스 (v1.1, skills.js finishSkills)
+ */
+export function rollAndOne(match, rules, rng, slot, extra = null) {
   const a = rules.flow.andOne;
   const member = match.teams[match.offense].roster[slot];
-  const chance = clamp(a.base + (member.stats.STRENGTH - 75) * a.strengthFactor, a.min, a.max);
+  const chance = clamp(a.base + (member.stats.STRENGTH - 75) * a.strengthFactor + (extra?.andOne ?? 0), a.min, a.max);
   if (rng.next() * 100 >= chance) return null;
-  const prob = Math.round(clamp(a.freeThrowBase + (member.stats.MID - 75) * a.freeThrowFactor, a.freeThrowMin, a.freeThrowMax));
+  const prob = Math.round(clamp(a.freeThrowBase + (member.stats.MID - 75) * a.freeThrowFactor + (extra?.freeThrow ?? 0), a.freeThrowMin, a.freeThrowMax));
   const roll = Math.floor(rng.next() * 100);
   return { prob, roll, made: roll < prob };
 }
 
-/** 실패한 골밑 슛 · 미드레인지가 블록이었나: 막은 수비수 칸 (아니면 null) */
-export function rollBlock(match, rules, rng, actionId) {
+/**
+ * 실패한 골밑 슛 · 미드레인지가 블록이었나: 막은 수비수 칸 (아니면 null)
+ * @param {{ bonus:Object<string,{value:number}>, resist:number }} [extra] - 스킬 (v1.1, skills.js blockSkills)
+ *   블록 스킬이 있는 수비수도 후보가 되고, 가장 확률이 높은 수비수가 뛰어든다. 주사위는 한 번만 굴린다.
+ */
+export function rollBlock(match, rules, rng, actionId, extra = null) {
   if (actionId === 'three') return null;
   const b = rules.flow.block;
   const defense = match.teams[match.offense === 'home' ? 'away' : 'home'];
   const inside = actionId === 'layup' || actionId === 'dunk';
-  const blocker = inside ? best(defense, Object.keys(defense.roster), 'BLOCK') : match.ball;
   const table = inside ? b.inside : b.mid;
-  const chance = clamp(table.base + (defense.roster[blocker].stats.BLOCK - b.center) * table.factor, b.min, b.max);
-  return rng.next() * 100 < chance ? blocker : null;
+  const first = inside ? best(defense, Object.keys(defense.roster), 'BLOCK') : match.ball;
+  const candidates = [first, ...Object.keys(extra?.bonus ?? {}).filter((slot) => slot !== first && (inside || slot === match.ball))];
+  const chanceOf = (slot) => clamp(table.base + (defense.roster[slot].stats.BLOCK - b.center) * table.factor + (extra?.bonus?.[slot]?.value ?? 0) - (extra?.resist ?? 0), b.min, b.max);
+  const blocker = candidates.reduce((a, c) => (chanceOf(c) > chanceOf(a) ? c : a));
+  return rng.next() * 100 < chanceOf(blocker) ? blocker : null;
 }
 
 // ---------- 버저비터 · 클러치 ----------

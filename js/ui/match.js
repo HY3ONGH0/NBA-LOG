@@ -49,6 +49,7 @@ export function renderMatch({ goTo }) {
     onLeave: () => view.animator?.skip(),
     onAssist: () => assist(),
     onTimeout: () => timeout(),
+    onSkill: (option) => useSkill(option),
     shown: null          // 지금 화면에 그려진 경기 상태 (재생 중에는 중간 상태)
   };
 
@@ -127,6 +128,13 @@ export function renderMatch({ goTo }) {
     proceed(getState().match, { id: 'timeout', target: 'home' });
   }
 
+  /** 액티브 스킬 (v1.1): 주사위 없이 바로 켜지고, 내 차례는 그대로 이어진다 */
+  function useSkill(option) {
+    if (view.playing || view.meter || !option.usable) return;
+    view.focusKey = null;
+    proceed(getState().match, { id: 'skill', target: option.skill.skillId, side: 'home', slot: option.slot });
+  }
+
   // 내 공격 · 내 수비를 AI에게 맡기기 (v0.9, 수비 v1.07)
   function assist() {
     if (view.playing || view.meter) return;
@@ -188,7 +196,7 @@ export function renderMatch({ goTo }) {
         ].filter(Boolean)),
         el('aside', { className: 'match__side' }, [
           // 재생 중 상대 공격 장면에서는 내 팀 선수 칸을 마지막 상태로 둔다
-          createHandlerPanel(match.offense === 'home' ? match : final),
+          createHandlerPanel(match.offense === 'home' ? match : final, rules),
           createLog(match),
           createLeave(view, () => redraw(view.shown), goTo)
         ])

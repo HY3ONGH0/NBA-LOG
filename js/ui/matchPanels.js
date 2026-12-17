@@ -11,6 +11,7 @@ import { createSprite } from './sprite.js';
 import { createBreakdown } from './probabilityPanel.js';
 import { momentumOf, isClutch, timeoutsLeft, canCallTimeout } from '../engine/flow.js';
 import { soundOn } from './sound.js';
+import { createSkillRow, createSkillTags } from './skillPanel.js';
 
 /** 확률과 주사위 값 (주사위가 확률보다 작으면 성공) */
 export function diceText(entry) {
@@ -68,7 +69,8 @@ function createMomentum(match, rules) {
 
 // ---------- 지금 상황 ----------
 export function createSituation(match, view, rules) {
-  const lines = view.recent.map((entry) => el('li', { className: `situation__line tone--${entry.tone}` }, [
+  // 최근 4줄만 (스킬 발동 줄이 늘어도 화면이 넘치지 않게, 전체는 경기 기록에) (v1.1)
+  const lines = view.recent.slice(-4).map((entry) => el('li', { className: `situation__line tone--${entry.tone}` }, [
     el('span', { className: 'situation__who', text: entry.side === 'home' ? '내 팀' : '상대' }),
     entry.text,
     diceText(entry),
@@ -158,8 +160,9 @@ export function createActions(match, rules, act, view) {
       el('span', { className: 'actions__label', text: '전술' }),
       ...options.filter((o) => o.kind === 'play').map(button)
     ]),
+    createSkillRow(match, rules, 'offense', view.onSkill), // 액티브 스킬 (v1.1)
     panel
-  ]);
+  ].filter(Boolean));
 }
 
 function createAssistButton(assist, defense = false) {
@@ -190,7 +193,7 @@ function openClass(option, match) {
 }
 
 // ---------- 공을 가진 선수 ----------
-export function createHandlerPanel(match) {
+export function createHandlerPanel(match, rules) {
   const team = match.teams.home;
   const member = team.roster[match.ball];
   const box = match.box.home[match.ball];
@@ -199,8 +202,9 @@ export function createHandlerPanel(match) {
       el('span', { className: 'handler__sprite' }, [createSprite(member.player.look, { px: 2, jersey: team.color, trim: team.trim, label: member.player.nameKo })]),
       el('span', { className: 'handler__names' }, [
         el('b', { className: 'handler__name', text: member.player.nameKo }),
-        el('span', { className: 'handler__sub', text: `${match.ball} · ${member.card.season} ${member.card.label}` })
-      ])
+        el('span', { className: 'handler__sub', text: `${match.ball} · ${member.card.season} ${member.card.label}` }),
+        createSkillTags(match, rules, 'home', match.ball) // 스킬 (v1.1)
+      ].filter(Boolean))
     ]),
     el('p', { className: 'handler__stats', text: `오늘 ${box.pts}점 · 야투 ${box.fgm}/${box.fga} · 3점 ${box.tpm}/${box.tpa} · 어시스트 ${box.ast}` }),
     el('p', { className: 'handler__soon', text: `경기 시드 #${match.seed} · 체력 · Confidence · Clutch는 v1.3~v1.5에서 추가돼요.` })

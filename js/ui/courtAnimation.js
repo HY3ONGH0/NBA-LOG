@@ -245,6 +245,7 @@ export function createAnimator({ speed = 'normal' } = {}) {
   async function playEntry(entry) {
     const event = entry.event;
     if (!event) return;
+    events.showSkills(entry, event); // 스킬 이름 (v1.1)
     if (event.kind === 'pass') await playPass(entry, event);
     else if (event.kind === 'drive') await motion.playDrive(entry, event);
     else if (event.kind === 'play') await motion.playTactic(entry, event);
@@ -255,6 +256,7 @@ export function createAnimator({ speed = 'normal' } = {}) {
     else if (event.kind === 'fastBreak') await events.playFastBreak(entry, event);
     else if (event.kind === 'timeout') await events.playTimeout(entry, event);
     else if (event.kind === 'scheme') await events.playScheme(entry, event);
+    else if (event.kind === 'skill') await events.playSkill(entry, event);
     if (event.kind === 'period' || event.kind === 'end') playSound('buzzer');
     if (event.kind === 'period') await banner(`${event.label} 종료`, event.overtime ? '동점! 연장전으로' : entry.text.split(' · ').slice(1).join(' · '), 'end');
     else if (event.kind === 'end') await banner('경기 종료', entry.text.split(' · ').slice(1).join(' · '), 'end');

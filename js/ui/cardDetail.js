@@ -55,7 +55,7 @@ export function openCardDetail(cardId, data, onChange) {
           close();
           openCardDetail(otherId, data, onChange);
         }),
-        el('p', { className: 'card-detail__note', text: '스킬 효과는 v1.1부터 경기에 적용됩니다. 선수 사진은 나중에 직접 넣을 수 있게 할 예정이에요.' })
+        el('p', { className: 'card-detail__note', text: '패시브 스킬은 조건이 맞으면 저절로, 액티브 스킬은 경기 화면의 "스킬" 줄에서 직접 써요 (확률 근거의 ✦ 칩). 선수 사진은 나중에 직접 넣을 수 있게 할 예정이에요.' })
       ])
     );
     if (focusAction) dialog.querySelector(`[data-action="${focusAction}"]`)?.focus();
@@ -195,9 +195,15 @@ function createStatRow(key, value, config, growth) {
 function createSkills(card, data) {
   return el('ul', { className: 'skill-list' }, card.skills.map((skillId) => {
     const skill = data.skillsById[skillId];
+    // v1.1: 패시브 · 액티브(경기당 횟수) 표시, 아직 없는 시스템과 이어진 효과는 '준비 중'
+    const active = skill.type === 'active';
     return el('li', { className: 'skill' }, [
-      el('p', { className: 'skill__name', text: skill.name }),
-      el('p', { className: 'skill__desc', text: skill.description })
-    ]);
+      el('p', { className: 'skill__name' }, [
+        skill.name,
+        el('span', { className: `skill__type${active ? ' skill__type--active' : ''}`, text: active ? `액티브 · 경기당 ${skill.uses}번` : '패시브' })
+      ]),
+      el('p', { className: 'skill__desc', text: skill.description }),
+      skill.later ? el('p', { className: 'skill__later', text: skill.later }) : null
+    ].filter(Boolean));
   }));
 }

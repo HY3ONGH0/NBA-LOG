@@ -77,11 +77,20 @@ export function createCourt(match, rules) {
   const layout = courtLayout(match, rules);
 
   watchCourtSize(court);
+  // 이번 공격에 액티브 스킬을 켠 선수 (v1.1)
+  const skillOn = (token, side, slot) => {
+    const active = (match.activeSkills ?? []).filter((a) => a.side === side && a.slot === slot);
+    if (!active.length || match.finished) return;
+    const names = active.map((a) => rules.skills?.[a.skillId]?.name ?? a.skillId).join(', ');
+    token.classList.add('token--skill');
+    token.append(el('span', { className: 'token__skill', text: '✦', attrs: { title: `스킬 사용 중: ${names}` } }));
+  };
   for (const slot of Object.keys(layout.offense)) {
     const hasBall = slot === match.ball;
     const defender = createToken(match.teams[defense], slot, layout.defense[slot], false);
     defender.classList.add('token--def');
     if (hasBall) defender.classList.add('token--onball');
+    skillOn(defender, defense, slot);
     court.append(defender);
     const token = createToken(match.teams[offense], slot, layout.offense[slot], hasBall);
     if (!match.finished && isHot(match, rules, offense, slot)) {
@@ -92,6 +101,7 @@ export function createCourt(match, rules) {
     if (badge && !match.finished) {
       token.append(el('span', { className: `token__open token__open--${badge.tone}`, text: badge.text }));
     }
+    skillOn(token, offense, slot);
     court.append(token);
   }
   return court;

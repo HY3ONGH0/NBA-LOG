@@ -11,6 +11,7 @@ import { applyPlaySuccess } from './tactics.js';
 import { applyFastBreakLayout, rollFastBreak } from './flow.js';
 import { getPeriodLength, getPeriodName, addLog } from './matchClock.js';
 import { clamp } from './probability.js';
+import { reboundSkills, stopSurge } from './skills.js';
 
 /** 공격 시작: 기본 대형으로 서고, 공 없는 선수들이 한 번 움직인다 (v1.06) */
 export function setUpPossession(match, rules) {
@@ -62,10 +63,13 @@ export function resolveRebound(match, rules, rng) {
   const offReb = averageStat(match.teams[offense], 'REBOUND');
   const defReb = averageStat(match.teams[defense], 'REBOUND');
   const r = rules.rebound;
-  const chance = clamp(r.offensiveBase + (offReb - defReb) * r.factor, r.min, r.max);
+  // 리바운드 스킬 (v1.1): 공격 팀 스킬은 공격 리바운드 확률 +, 수비 팀 스킬은 -
+  const offSkill = reboundSkills(match, rules, offense);
+  const defSkill = reboundSkills(match, rules, defense);
+  const chance = clamp(r.offensiveBase + (offReb - defReb) * r.factor + offSkill.chance - defSkill.chance, r.min, r.max);
   const canOffensive = match.offensiveRebounds < r.maxOffensivePerPossession;
   const side = canOffensive && rng.next() * 100 < chance ? offense : defense;
-  const slot = pickRebounder(match.teams[side], rng);
+  const slot = pickRebounder(match.teams[side], rng, (side === offense ? offSkill : defSkill).weights);
   match.box[side][slot].reb += 1;
   const name = match.teams[side].roster[slot].player.nameKo;
 
@@ -85,10 +89,10 @@ export function resolveRebound(match, rules, rng) {
   }
 }
 
-/** 리바운드를 잡을 선수: REBOUND가 높을수록 잘 잡는다 */
-function pickRebounder(team, rng) {
+/** 리바운드를 잡을 선수: REBOUND가 높을수록 잘 잡는다 (스킬이 있으면 x배) */
+function pickRebounder(team, rng, multipliers = {}) {
   const weights = {};
-  for (const [slot, member] of Object.entries(team.roster)) weights[slot] = member.stats.REBOUND;
+  for (const [slot, member] of Object.entries(team.roster)) weights[slot] = member.stats.REBOUND * (multipliers[slot] ?? 1);
   return rng.weighted(weights);
 }
 
@@ -113,9 +117,17 @@ export function endPossession(match, rules, steal = null) {
   match.offensiveRebounds = 0;
   match.scheme = null;
   match.fastBreak = null;
+  match.activeSkills = [];  // 액티브 스킬은 쓴 공격 동안만 (v1.1)
+  match.surge = null;
 
   if (match.periodPossessions < getPeriodLength(match, rules)) {
     const fastBreak = steal && rollFastBreak(match, rules, steal.rng, steal.slot);
+    // 수비 성공(스틸 · 수비 리바운드) 뒤 기세 스킬 (v1.1, Intensity)
+    const surge = steal ? stopSurge(match, rules, match.offense) : null;
+    if (surge) {
+      match.surge = surge;
+      addLog(match, rules, `${surge.name}의 ${surge.skill}! 수비 성공으로 기세가 올라요 (이번 공격 슛 +${surge.value})`, 'info', null, { kind: 'skill', side: surge.side, actor: surge.slot, skill: surge.skill, passive: true });
+    }
     setUpPossession(match, rules);
     if (fastBreak) {
       const team = match.teams[match.offense];

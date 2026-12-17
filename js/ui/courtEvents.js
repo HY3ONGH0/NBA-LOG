@@ -1,6 +1,6 @@
 // =========================================
 // courtEvents.js : 경기 흐름 연출 (v1.07)
-// 블록 · 앤드원 · 속공 · 작전 타임 · 수비 작전 · 버저비터 · 핫핸드 · 득점 후 관중 환호
+// 블록 · 앤드원 · 속공 · 작전 타임 · 수비 작전 · 버저비터 · 핫핸드 · 득점 후 관중 환호 · 스킬 (v1.1)
 // courtAnimation.js가 만든 도구(kit)를 받아서 쓴다. 결과는 엔진이 이미 정했고, 여기서는 보여 주기만 한다.
 // =========================================
 import { el } from './dom.js';
@@ -86,5 +86,22 @@ export function createEvents(kit) {
     await banner(`수비: ${event.label}`, `${who(event.defense)} 수비 작전`, event.defense === 'home' ? 'info' : 'miss', 750);
   }
 
-  return { afterMade, playRebound, playBlock, playAndOne, playFastBreak, playTimeout, playScheme };
+  /** 액티브 스킬 발동 · 기세 스킬 (v1.1) */
+  async function playSkill(entry, event) {
+    playSound('skill');
+    const side = event.side ?? entry.side;
+    await jump(side, event.actor);
+    const sub = event.passive ? entry.text.split('! ').slice(1).join('! ') : `${who(side)} ${event.player}${event.starName ? ` → ${event.starName} 전담 마크` : ' 발동!'}`;
+    await banner(`✦ ${event.skill}`, sub, 'skill', event.passive ? 750 : 950);
+  }
+
+  /** 행동에 힘을 보탠 스킬 이름을 선수 머리 위에 띄운다 (기다리지 않음) */
+  function showSkills(entry, event) {
+    if (!event.skills?.length || state.skipping) return;
+    playSound('skill');
+    const at = handOf(event.kind === 'block' ? event.side : entry.side, event.actor);
+    event.skills.forEach((name, index) => floatText(`✦ ${name}`, { x: at.x, y: at.y - 30 - index * 22 }, 'skill'));
+  }
+
+  return { afterMade, playRebound, playBlock, playAndOne, playFastBreak, playTimeout, playScheme, playSkill, showSkills };
 }

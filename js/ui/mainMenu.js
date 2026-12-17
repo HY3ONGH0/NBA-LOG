@@ -2,15 +2,18 @@
 // mainMenu.js : 메인 메뉴 화면 그리기
 // =========================================
 import { el } from './dom.js';
+import { createWallet } from './wallet.js';
+import { getState } from '../core/state.js';
 
 // 메뉴 목록. screen이 있으면 누를 수 있고, 없으면 "준비 중"으로 비활성화된다.
 // 새 화면을 만들면 여기서 screen만 채우면 된다.
 const MENU_ITEMS = [
+  { label: '빠른 경기', screen: 'matchSelect' },
   { label: '런 시작', readyIn: 'v2.0' },
   { label: '팀 편성', screen: 'lineup' },
-  { label: '컬렉션', readyIn: 'v0.4' },
-  { label: '팩 상점', readyIn: 'v0.5' },
-  { label: '설정', readyIn: 'v0.5' }
+  { label: '컬렉션', screen: 'collection' },
+  { label: '팩 상점', screen: 'shop' },
+  { label: '설정', screen: 'settings' }
 ];
 
 // 오른쪽 "개발 진행 상황" 패널에 보여 줄 내용
@@ -22,7 +25,10 @@ const ROADMAP = [
   { version: 'v0.5', title: '재화 · 팩 · 저장' },
   { version: 'v0.6', title: '시즌 카드' },
   { version: 'v0.65', title: '카드 성장 · 진화' },
-  { version: 'v0.7', title: '경기 화면' }
+  { version: 'v0.7', title: '경기 화면' },
+  { version: 'v0.8', title: '확률 엔진' },
+  { version: 'v0.9', title: '상대 AI' },
+  { version: 'v1.0', title: '첫 플레이 버전' }
 ];
 
 /**
@@ -86,16 +92,7 @@ function createTopBar(version) {
   return el('header', { className: 'main-menu__topbar' }, [
     el('span', { className: 'version-tag', text: version }),
     el('span', { className: 'main-menu__build', text: '개발 빌드' }),
-    el('div', { className: 'main-menu__wallet', attrs: { 'aria-label': '재화 (준비 중)' } }, [
-      el('span', { className: 'chip' }, [
-        el('span', { className: 'wallet__coin', attrs: { 'aria-hidden': 'true' } }),
-        'Coin — 준비 중'
-      ]),
-      el('span', { className: 'chip' }, [
-        el('span', { className: 'wallet__shard', attrs: { 'aria-hidden': 'true' } }),
-        'Shard — 준비 중'
-      ])
-    ])
+    createWallet(getState().save.collection)
   ]);
 }
 

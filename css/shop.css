@@ -1,0 +1,401 @@
+/* =========================================
+   shop.css : 팩 상점, 팩 개봉 연출, 설정, 알림 (v0.5)
+   ========================================= */
+
+/* ----- 팩 상점 ----- */
+.shop__header {
+  flex-wrap: wrap;
+}
+
+.shop__header .main-menu__wallet {
+  margin-left: auto;
+}
+
+.shop__message {
+  margin: 20px 28px 0;
+  padding: 10px 14px;
+  border-left: 4px solid var(--line);
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.shop__message--ok { border-color: #8fd18b; }
+.shop__message--danger { border-color: var(--rarity-mythic); color: #ffb3b3; }
+
+.pack-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+  margin: 0;
+  padding: 20px 28px 48px;
+  list-style: none;
+}
+
+.pack {
+  --pack: var(--rarity-common);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  box-shadow: 4px 4px 0 #000;
+}
+
+.pack--rookie { --pack: var(--rarity-common); }
+.pack--allstar { --pack: var(--rarity-rare); }
+.pack--legend { --pack: var(--rarity-legendary); }
+.pack--premium { --pack: var(--rarity-mythic); }
+.pack--season { --pack: var(--rarity-epic); }
+
+.pack--soon {
+  opacity: 0.6;
+}
+
+/* 팩 그림: 색 띠 + 이름 (자체 디자인) */
+.pack__art {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 110px;
+  padding: 12px 14px;
+  background:
+    repeating-linear-gradient(135deg, transparent 0 14px, rgba(255, 255, 255, 0.05) 14px 28px),
+    linear-gradient(160deg, var(--pack) 0%, #0d1018 85%);
+  border-bottom: 2px solid var(--pack);
+}
+
+.pack__art-name {
+  font-size: 15px;
+  font-weight: 700;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.pack__art-count {
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.pack__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.pack__title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.pack__desc {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.rate-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.rate-table caption {
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.rate-table th,
+.rate-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: right;
+}
+
+.rate-table thead th {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.rate-table th:first-child {
+  text-align: left;
+}
+
+.rate-table__rarity { font-weight: 700; }
+.rate-table__rarity--common { color: var(--rarity-common); }
+.rate-table__rarity--rare { color: var(--rarity-rare); }
+.rate-table__rarity--epic { color: var(--rarity-epic); }
+.rate-table__rarity--legendary { color: var(--rarity-legendary); }
+.rate-table__rarity--mythic { color: var(--rarity-mythic); }
+
+.pack__buy {
+  margin-top: auto;
+  width: 100%;
+  min-width: 0;
+}
+
+/* ----- 팩 개봉 ----- */
+.opening {
+  width: min(960px, 100%);
+  padding: 28px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  box-shadow: 6px 6px 0 #000;
+  text-align: center;
+}
+
+.opening__kicker {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.opening__title {
+  margin: 4px 0 8px;
+  font-family: var(--font-title);
+  font-size: 26px;
+  font-weight: 400;
+}
+
+.opening__banner {
+  min-height: 28px;
+  margin: 0 0 12px;
+  font-family: var(--font-pixel);
+  font-size: 20px;
+  font-weight: 700;
+  opacity: 0;
+}
+
+.opening__banner--show {
+  animation: banner-pop 0.5s ease-out forwards;
+}
+
+.opening__banner--legendary { color: var(--rarity-legendary); }
+.opening__banner--mythic { color: var(--rarity-mythic); }
+
+.opening__cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.opening__slot {
+  width: 168px;
+  min-height: 274px;
+}
+
+/* 카드 뒷면 */
+.opening__back {
+  display: grid;
+  place-items: center;
+  width: 168px;
+  height: 244px;
+  border: 3px solid #2a3140;
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(45deg, #121722 0 10px, #161c28 10px 20px);
+  box-shadow: 4px 4px 0 #000;
+  color: var(--accent);
+  font-size: 40px;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.opening__back:hover {
+  transform: translateY(-4px) rotate(-1deg);
+  border-color: var(--accent);
+}
+
+/* 레전드 이상: 뒷면부터 흔들리며 빛난다 */
+.opening__back--special {
+  border-color: var(--rarity-legendary);
+  animation: special-shake 1.2s ease-in-out infinite;
+  box-shadow: 4px 4px 0 #000, 0 0 18px rgba(255, 176, 32, 0.55);
+}
+
+.opening__front {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  animation: card-flip 0.35s ease-out;
+}
+
+.opening__front--special .card {
+  animation: special-glow 1.6s ease-in-out infinite alternate;
+}
+
+.opening__tag {
+  padding: 2px 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: #7df9ff;
+  font-size: 11px;
+}
+
+.opening__tag--new {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.opening__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.opening__close {
+  min-width: 160px;
+  width: auto;
+}
+
+@keyframes card-flip {
+  from { transform: perspective(600px) rotateY(90deg); opacity: 0.4; }
+  to { transform: perspective(600px) rotateY(0); opacity: 1; }
+}
+
+@keyframes special-shake {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-2deg); }
+  75% { transform: rotate(2deg); }
+}
+
+@keyframes special-glow {
+  from { box-shadow: 0.4em 0.4em 0 #000, 0 0 1em var(--rarity); }
+  to { box-shadow: 0.4em 0.4em 0 #000, 0 0 3em var(--rarity); }
+}
+
+@keyframes banner-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  70% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* 움직임을 줄이도록 설정한 사용자에게는 연출을 끈다 */
+@media (prefers-reduced-motion: reduce) {
+  .opening__back--special,
+  .opening__front,
+  .opening__front--special .card,
+  .opening__banner--show {
+    animation: none;
+  }
+
+  .opening__banner--show { opacity: 1; }
+}
+
+/* ----- 설정 ----- */
+.settings__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 720px;
+  padding: 24px 28px 48px;
+}
+
+.settings__section {
+  padding: 18px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+}
+
+.settings__title {
+  margin: 0 0 12px;
+  font-family: var(--font-title);
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.save-info {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.save-info dt { color: var(--text-muted); }
+.save-info dd { margin: 0; word-break: break-all; }
+
+.settings__note {
+  margin: 12px 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.settings__warn {
+  margin: 0 0 10px;
+  color: #ffb3b3;
+  font-weight: 700;
+}
+
+.settings__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settings__message {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 4px solid #8fd18b;
+  background: var(--surface);
+}
+
+.danger-button {
+  min-height: 40px;
+  padding: 6px 16px;
+  border: 2px solid var(--rarity-mythic);
+  background: none;
+  color: #ff8f8f;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.danger-button:hover,
+.danger-button--confirm {
+  background: var(--rarity-mythic);
+  color: #fff;
+}
+
+/* ----- 알림 ----- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 200;
+  max-width: min(560px, calc(100% - 32px));
+  padding: 12px 16px;
+  transform: translateX(-50%);
+  border: 2px solid var(--rarity-legendary);
+  background: var(--surface);
+  box-shadow: 4px 4px 0 #000;
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .shop__message { margin: 16px 16px 0; }
+  .pack-list { padding: 16px 16px 40px; }
+  .settings__body { padding: 16px 16px 40px; }
+  .shop__header .main-menu__wallet { margin-left: 0; }
+  .opening { padding: 20px 12px; }
+  .opening__cards { gap: 10px; }
+  .opening__slot { width: 150px; min-height: 250px; }
+  .opening__slot .card--md { font-size: 8.9px; }
+  .opening__back { width: 150px; height: 218px; }
+  .save-info { grid-template-columns: 1fr; gap: 2px; }
+  .save-info dd { margin-bottom: 8px; }
+}

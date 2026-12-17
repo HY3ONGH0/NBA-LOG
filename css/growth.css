@@ -1,0 +1,285 @@
+/* =========================================
+   growth.css : 카드 성장 (v0.65)
+   - 카드 진화 단계: BASE → HOLO(돌파 1~2) → PRISM(돌파 3~4) → EX(각성)
+   - 카드 상세 창의 "성장" 칸
+   ========================================= */
+
+/* ----- 카드 아래 레벨 + 한계 돌파 칸 ----- */
+.card__growth {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.2em;
+}
+
+.card__level {
+  font-size: 0.9em;
+  color: var(--text);
+}
+
+.card__pips {
+  display: flex;
+  gap: 0.3em;
+}
+
+.card__pip {
+  width: 0.6em;
+  height: 0.6em;
+  border: 0.1em solid var(--rarity);
+  transform: rotate(45deg);
+}
+
+.card__pip--on {
+  background: var(--rarity);
+}
+
+/* 보유 카드는 이름판에 줄이 하나 늘어서 이름판 간격을 조금 줄인다 */
+.card:has(.card__growth) .card__plate {
+  gap: 0.15em;
+  padding-bottom: 0.55em;
+}
+
+/* 진화 단계 표시 (사진 오른쪽 아래) */
+.card__stage {
+  position: absolute;
+  right: 0.6em;
+  bottom: 1.6em;
+  padding: 0.2em 0.5em;
+  font-size: 0.85em;
+  font-weight: 700;
+  color: #0b0e14;
+  background: #9fe7ff;
+  box-shadow: 0.15em 0.15em 0 #000;
+}
+
+.card--stage-prism .card__stage { background: #e7b8ff; }
+.card--stage-ex .card__stage { background: #7df9ff; }
+
+/* ----- HOLO: 팀 색 사선 무늬 + 안쪽 테두리 ----- */
+.card--stage-holo .card__photo {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 0.9em, color-mix(in srgb, var(--team) 45%, transparent) 0.9em 1.1em),
+    radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--rarity) 28%, transparent) 0%, transparent 65%),
+    #0a0d14;
+}
+
+.card--stage-holo {
+  box-shadow: 0.4em 0.4em 0 #000, inset 0 0 0 0.2em #0b0e14, inset 0 0 0 0.3em color-mix(in srgb, var(--rarity) 80%, transparent);
+}
+
+/* ----- PRISM: 빛줄기 무늬 + 빛 + 반짝임 ----- */
+.card--stage-prism .card__photo {
+  background:
+    repeating-conic-gradient(from 0deg at 50% 36%,
+      color-mix(in srgb, var(--rarity) 22%, transparent) 0 6deg,
+      color-mix(in srgb, var(--team) 35%, transparent) 6deg 12deg,
+      #121722 12deg 18deg);
+}
+
+.card--stage-prism {
+  box-shadow: 0.4em 0.4em 0 #000, inset 0 0 0 0.2em #0b0e14, inset 0 0 0 0.3em var(--rarity),
+    0 0 2em color-mix(in srgb, var(--rarity) 55%, transparent);
+}
+
+/* ----- EX: 금색 테두리 + 하늘색 안쪽 테두리 + 금색 이름 ----- */
+.card--stage-ex {
+  --rarity: #ffd46b;
+  border-color: #ffd46b;
+  background: linear-gradient(160deg, #2a1f08 0%, #120e05 70%);
+  box-shadow: 0.4em 0.4em 0 #000, inset 0 0 0 0.2em #0b0e14, inset 0 0 0 0.4em #7df9ff,
+    0 0 2.6em rgba(255, 212, 107, 0.6);
+}
+
+.card--stage-ex .card__photo {
+  background:
+    repeating-conic-gradient(from 0deg at 50% 36%,
+      rgba(255, 212, 107, 0.32) 0 5deg,
+      rgba(125, 249, 255, 0.18) 5deg 10deg,
+      #16120a 10deg 18deg);
+}
+
+.card--stage-ex .card__plate { background: linear-gradient(180deg, transparent 0, #1a1407 1.2em); }
+.card--stage-ex .card__name { color: #ffd46b; }
+.card--stage-ex .card__silhouette path { stroke: #7df9ff; }
+
+/* 반짝임 줄: PRISM, EX 카드 위를 천천히 지나간다 */
+.card--stage-prism::after,
+.card--stage-ex::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -40%;
+  width: 3.4em;
+  height: 140%;
+  background: rgba(255, 255, 255, 0.12);
+  transform: rotate(22deg);
+  pointer-events: none;
+  animation: card-shine 3.2s ease-in-out infinite;
+}
+
+.card--stage-ex::after { background: rgba(255, 255, 255, 0.18); }
+
+@keyframes card-shine {
+  0%, 55% { left: -40%; }
+  100% { left: 130%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card--stage-prism::after,
+  .card--stage-ex::after {
+    animation: none;
+    left: 70%;
+  }
+}
+
+/* ----- 카드 상세 창: 성장 칸 ----- */
+.growth {
+  margin-bottom: 20px;
+  padding: 14px;
+  border: 2px solid var(--line);
+  background: var(--surface-2);
+}
+
+.growth--holo { border-color: #4b7d92; }
+.growth--prism { border-color: #8a5fa8; }
+.growth--ex { border-color: #ffd46b; }
+
+.growth__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.growth__head .card-detail__h { margin: 0; }
+
+.growth__hint {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.stage-tag {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0b0e14;
+  background: var(--rarity-common);
+}
+
+.stage-tag--holo { background: #9fe7ff; }
+.stage-tag--prism { background: #e7b8ff; }
+.stage-tag--ex { background: #7df9ff; }
+
+.growth__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.growth__row--info {
+  align-items: center;
+  color: var(--text-muted);
+}
+
+.growth__level {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.growth__cap { color: var(--text-muted); }
+
+.growth__exp {
+  margin-left: auto;
+  font-family: var(--font-pixel);
+  font-size: 11px;
+}
+
+.growth__bar {
+  height: 10px;
+  margin-top: 6px;
+  background: var(--line-soft);
+}
+
+.growth__fill {
+  display: block;
+  height: 100%;
+  background: #7df9ff;
+  transition: width 0.3s;
+}
+
+.growth__potential.is-open { color: var(--rarity-legendary); font-weight: 700; }
+
+.pips {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.pip {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--accent);
+  transform: rotate(45deg);
+}
+
+.pip--on { background: var(--accent); }
+
+.growth__actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.growth__button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 2px solid var(--accent);
+  background: #1a1410;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.growth__button:not(:disabled):hover { background: var(--accent); color: var(--accent-ink); }
+
+.growth__button--awaken { border-color: #ffd46b; }
+
+.growth__button:disabled {
+  border-color: var(--line);
+  background: none;
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.growth__reason {
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.growth__message {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: #8fd18b;
+}
+
+/* 능력치 옆 성장 보너스 */
+.stat-row { grid-template-columns: 70px 1fr 26px 24px; }
+
+.stat-row__bonus {
+  color: #8fd18b;
+  font-size: 9px;
+}
+
+@media (max-width: 720px) {
+  .growth__actions { grid-template-columns: 1fr; }
+  .growth__exp { margin-left: 0; }
+}

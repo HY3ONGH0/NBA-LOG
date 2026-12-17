@@ -108,7 +108,7 @@ function createScoreboard(match, rules) {
       el('span', { className: 'scoreboard__bar', attrs: { style: `background:${team.color}`, 'aria-hidden': 'true' } }),
       el('span', { className: 'scoreboard__names' }, [
         el('span', { className: 'scoreboard__name pixel', text: team.name }),
-        el('span', { className: 'scoreboard__sub', text: key === 'home' ? '홈 · 내 팀' : awaySub })
+        el('span', { className: 'scoreboard__sub', text: key === 'home' ? (getState().matchPractice ? '홈 · 연습 경기 (보상 없음)' : '홈 · 내 팀') : awaySub })
       ]),
       el('span', { className: 'scoreboard__score pixel', text: String(match.score[key]) })
     ]);
@@ -230,7 +230,7 @@ function createLeave(view, redraw, goTo) {
     });
     return button;
   }
-  const yes = el('button', { className: 'danger-button danger-button--confirm', text: '그만두기 (기록 없음)', attrs: { type: 'button' } });
+  const yes = el('button', { className: 'danger-button danger-button--confirm', text: '그만두기 (기록 · 보상 없음)', attrs: { type: 'button' } });
   const no = el('button', { className: 'chip-button', text: '계속하기', attrs: { type: 'button' } });
   yes.addEventListener('click', () => {
     setMatch(null);

@@ -1,0 +1,72 @@
+// =========================================
+// help.js : 게임 방법 화면 (v1.0)
+// 보상 숫자는 data/rewards.json에서 읽어 와서, 숫자를 바꿔도 설명이 따라 바뀐다.
+// =========================================
+import { el } from './dom.js';
+import { getState } from '../core/state.js';
+
+/**
+ * @param {{ goTo: (screen: string) => void }} ctx
+ */
+export function renderHelp({ goTo }) {
+  const { data } = getState();
+  const { rewards, match, config } = data;
+  const back = el('button', { className: 'back-button', text: '◀ 메인', attrs: { type: 'button' } });
+  back.addEventListener('click', () => goTo('mainMenu'));
+
+  const sections = [
+    {
+      title: '1. 팀 편성',
+      lines: [
+        `PG · SG · SF · PF · C 다섯 자리에 가진 카드를 넣어요. 코스트 합이 ${config.teamCostLimit}을 넘으면 경기를 할 수 없어요.`,
+        '선수가 주 포지션이 아닌 자리에 서면 OVR이 조금 내려가요.'
+      ]
+    },
+    {
+      title: '2. 경기 진행',
+      lines: [
+        `${match.periods}쿼터 동안 두 팀이 번갈아 공격해요. 한 번 공격할 때 행동은 최대 ${match.maxActions}번이에요.`,
+        '공을 가진 선수로 3점슛 · 미드레인지 · 돌파 · 패스 중에 골라요. 돌파에 성공하면 레이업 · 덩크를 쓸 수 있어요.',
+        '버튼의 %가 성공 확률이에요. 0~99 주사위가 확률보다 작으면 성공해요. 확률 근거 패널에서 왜 그 숫자인지 볼 수 있어요.',
+        '상대 공격은 자동으로 진행되고, 기록에 AI가 왜 그 행동을 골랐는지 나와요.'
+      ]
+    },
+    {
+      title: '3. 상대 팀과 AI',
+      lines: [
+        '난이도가 높을수록 상대 선수 레벨이 높고, AI가 기대 득점이 높은 행동을 더 정확하게 골라요.',
+        '팀마다 성향이 달라요: 고르게 공격 · 3점슛 위주 · 골밑 위주 · 에이스 위주.',
+        '어려우면 "이번 공격 AI에게 맡기기"로 내 공격을 AI에게 맡길 수도 있어요.'
+      ]
+    },
+    {
+      title: '4. 보상과 성장',
+      lines: [
+        `이기면 난이도에 따라 ${rewards.coin['1'].win}~${rewards.coin['4'].win} Coin, 져도 ${rewards.coin['1'].loss}~${rewards.coin['4'].loss} Coin을 받아요. Shard도 함께 받아요.`,
+        `팀마다 처음 이기면 첫 승 보너스 +${rewards.firstWinBonus.coin} Coin · +${rewards.firstWinBonus.shard} Shard!`,
+        `경기에 나간 카드 다섯 장은 경험치를 받아요 (승리 ${rewards.exp.win} · 패배 ${rewards.exp.loss}, MVP는 +${rewards.exp.mvpBonus}).`,
+        '"같은 시드로 연습"은 같은 주사위로 다시 해 보는 연습 경기라 보상이 없어요. 경기 도중 그만두면 기록 · 보상이 없어요.'
+      ]
+    },
+    {
+      title: '5. 카드 모으기',
+      lines: [
+        '팩 상점에서 Coin으로 팩을 열어 카드를 모아요. 이미 가진 카드가 나오면 Shard와 중복 카드가 쌓여요.',
+        '카드 상세에서 Shard로 훈련하고, 중복 카드로 한계 돌파를 하면 카드가 HOLO → PRISM → EX로 화려해져요.',
+        '진짜 돈으로 사는 기능은 없어요. 모든 재화는 게임 안에서만 쓰여요.'
+      ]
+    }
+  ];
+
+  return el('main', { className: 'help' }, [
+    el('header', { className: 'lineup__header' }, [
+      back,
+      el('h1', { className: 'lineup__title', text: '게임 방법' }),
+      el('p', { className: 'lineup__hint', text: '팀을 짜고 → 경기에서 이기고 → 보상으로 카드를 모으고 키우는 게임이에요.' })
+    ]),
+    el('div', { className: 'help__body' }, sections.map((section) => el('section', { className: 'help__section' }, [
+      el('h2', { className: 'help__title', text: section.title }),
+      el('ul', { className: 'help__lines' }, section.lines.map((line) => el('li', { text: line })))
+    ])))
+  ]);
+}

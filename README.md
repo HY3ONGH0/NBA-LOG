@@ -27,6 +27,8 @@ ES Modules와 JSON 불러오기 때문에 `index.html`을 더블클릭하면 실
 | v0.7 | 빠른 경기: 상대 고르기, 경기 화면(코트 · 도트 선수 · 스코어보드 · 행동 버튼 · 기록), 임시 판정 | 완료 |
 | v0.8 | 확률 엔진: 수비수 · 포지션 · 상황 보정, 확률 근거 패널, 주사위 공개, 같은 시드 = 같은 결과 | 완료 |
 | v0.9 | 상대 AI: 기대 득점 계산(패스·돌파 한 수 앞), 팀 성향 · 난이도별 실력, AI 판단 이유 표시, 내 공격 AI에게 맡기기 | 완료 |
+| v1.0 | 첫 플레이 버전: 경기 보상(Coin · Shard · 카드 경험치 · 첫 승 보너스), 전적 저장(saveVersion 2), 결과 기록표 · MVP, 연습 경기, 게임 방법 | 완료 |
+| v1.1 | 스킬 효과 | 예정 |
 
 ## 폴더 구조 (현재)
 
@@ -39,7 +41,8 @@ NBA-LOG/
 │   ├── growth.css        카드 진화 단계 · 성장 칸
 │   ├── screens.css       화면별 배치
 │   ├── shop.css          팩 상점 · 팩 개봉 · 설정
-│   └── match.css         빠른 경기 · 경기 화면 · 결과
+│   ├── match.css         빠른 경기 · 경기 화면 · 결과
+│   └── help.css          게임 방법 · 경기 보상 · 기록표
 ├── data/                 밸런스 · 선수 데이터 (코드에 숫자를 직접 쓰지 않음)
 │   ├── config.json       코스트 한도, 포지션 페널티, OVR 가중치, 능력치 묶음
 │   ├── players.json      선수 공통 정보 (20명)
@@ -48,6 +51,7 @@ NBA-LOG/
 │   ├── franchises.json   팀 도시 이름 · 팀 색 (로고 없음)
 │   ├── teams.json        상대 가상 팀 (이름 · 색 · 선수 · 성향)
 │   ├── match.json        경기 규칙 (쿼터, 공격 수, 행동 수, 확률 숫자)
+│   ├── rewards.json      경기 보상 (난이도별 Coin · Shard, 경험치, 첫 승 보너스, MVP 점수)
 │   ├── growth.json       레벨 상한 · 경험치 · 돌파 비용 · 잠재력 · EX
 │   └── packs.json        팩 가격 · 장수 · 희귀도 확률 (화면 표시 = 실제 확률)
 └── js/
@@ -63,7 +67,8 @@ NBA-LOG/
     │   ├── packs.js      팩 뽑기 · 중복 → Shard
     │   ├── match.js      경기 진행 (공격 · 슛 · 리바운드 · 쿼터 · 연장)
     │   ├── probability.js 행동별 성공 확률
-    │   ├── ai.js         상대 팀 공격
+    │   ├── ai.js         상대 팀 AI (기대 득점 · 성향 · 실력)
+    │   ├── rewards.js    경기 보상 · 전적 · MVP · 경기 시드
     │   ├── teamBuilder.js 경기에 나갈 두 팀 만들기
     │   ├── growth.js     레벨 · 경험치 · 한계 돌파 · 잠재력 · EX · 진화 단계
     │   └── ovr.js        OVR 계산 (포지션별 가중치 + 포지션 보정)
@@ -79,7 +84,9 @@ NBA-LOG/
         ├── wallet.js     Coin · Shard 표시
         ├── matchSelect.js 빠른 경기 상대 고르기
         ├── match.js      경기 화면
-        ├── matchResult.js 경기 결과
+        ├── matchResult.js 경기 결과 · 보상
+        ├── boxScore.js   선수별 기록표
+        ├── help.js       게임 방법
         ├── probabilityPanel.js 확률 근거 패널
         ├── court.js      코트 · 선수 배치
         ├── sprite.js     도트 선수 캐릭터

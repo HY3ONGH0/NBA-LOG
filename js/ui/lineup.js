@@ -160,7 +160,7 @@ function createStatusBar(state, result, view, redraw) {
   let text;
   let tone = 'info';
   if (state.confirmedLineup) {
-    text = '라인업이 확정되었어요. 경기는 v0.7부터 할 수 있어요.';
+    text = "라인업이 확정되었어요. 메인 메뉴의 '빠른 경기'에서 경기할 수 있어요.";
     tone = 'ok';
   } else if (result.problems.length) {
     text = result.problems.join(' ');

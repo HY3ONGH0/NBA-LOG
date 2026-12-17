@@ -8,6 +8,7 @@ import { getState } from '../core/state.js';
 // 메뉴 목록. screen이 있으면 누를 수 있고, 없으면 "준비 중"으로 비활성화된다.
 // 새 화면을 만들면 여기서 screen만 채우면 된다.
 const MENU_ITEMS = [
+  { label: '빠른 경기', screen: 'matchSelect' },
   { label: '런 시작', readyIn: 'v2.0' },
   { label: '팀 편성', screen: 'lineup' },
   { label: '컬렉션', screen: 'collection' },
@@ -24,7 +25,10 @@ const ROADMAP = [
   { version: 'v0.5', title: '재화 · 팩 · 저장' },
   { version: 'v0.6', title: '시즌 카드' },
   { version: 'v0.65', title: '카드 성장 · 진화' },
-  { version: 'v0.7', title: '경기 화면' }
+  { version: 'v0.7', title: '경기 화면' },
+  { version: 'v0.8', title: '확률 엔진' },
+  { version: 'v0.9', title: '상대 AI' },
+  { version: 'v1.0', title: '첫 플레이 버전' }
 ];
 
 /**

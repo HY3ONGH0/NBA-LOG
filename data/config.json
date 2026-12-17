@@ -1,0 +1,145 @@
+{
+  "teamCostLimit": 40,
+  "positions": [
+    "PG",
+    "SG",
+    "SF",
+    "PF",
+    "C"
+  ],
+  "positionPenalty": {
+    "main": 0,
+    "sub": -3,
+    "other": -10
+  },
+  "ovrWeights": {
+    "PG": {
+      "THREE": 3,
+      "MID": 2,
+      "LAYUP": 2,
+      "FT": 1,
+      "PASS": 4,
+      "HANDLE": 4,
+      "PER_DEF": 2,
+      "STEAL": 1,
+      "SPEED": 3,
+      "STAMINA": 1
+    },
+    "SG": {
+      "THREE": 4,
+      "MID": 3,
+      "LAYUP": 2,
+      "DUNK": 1,
+      "FT": 1,
+      "PASS": 1,
+      "HANDLE": 3,
+      "PER_DEF": 3,
+      "STEAL": 1,
+      "SPEED": 2,
+      "VERTICAL": 1,
+      "STAMINA": 1
+    },
+    "SF": {
+      "THREE": 2,
+      "MID": 3,
+      "LAYUP": 3,
+      "DUNK": 2,
+      "PASS": 1,
+      "HANDLE": 2,
+      "PER_DEF": 3,
+      "REBOUND": 1,
+      "SPEED": 2,
+      "STRENGTH": 1,
+      "VERTICAL": 1,
+      "STAMINA": 1
+    },
+    "PF": {
+      "MID": 2,
+      "LAYUP": 3,
+      "DUNK": 2,
+      "PER_DEF": 1,
+      "INT_DEF": 3,
+      "BLOCK": 2,
+      "REBOUND": 3,
+      "STRENGTH": 3,
+      "VERTICAL": 1,
+      "STAMINA": 1
+    },
+    "C": {
+      "LAYUP": 3,
+      "DUNK": 2,
+      "PASS": 1,
+      "INT_DEF": 4,
+      "BLOCK": 3,
+      "REBOUND": 4,
+      "STRENGTH": 3,
+      "VERTICAL": 1
+    }
+  },
+  "statGroups": {
+    "공격": [
+      "THREE",
+      "MID",
+      "LAYUP",
+      "DUNK",
+      "FT",
+      "PASS",
+      "HANDLE"
+    ],
+    "수비": [
+      "PER_DEF",
+      "INT_DEF",
+      "STEAL",
+      "BLOCK",
+      "REBOUND"
+    ],
+    "신체": [
+      "SPEED",
+      "STRENGTH",
+      "VERTICAL",
+      "STAMINA"
+    ]
+  },
+  "statLabels": {
+    "THREE": "3PT",
+    "PER_DEF": "PER DEF",
+    "INT_DEF": "INT DEF"
+  },
+  "rarities": [
+    "Common",
+    "Rare",
+    "Epic",
+    "Legendary",
+    "Mythic"
+  ],
+  "economy": {
+    "startingCoin": 1500,
+    "starterCards": [
+      "doncic_2019_rookie",
+      "allen_1997_rookie",
+      "leonard_2012_rookie",
+      "green_2013_rookie",
+      "rodman_1987_rookie"
+    ],
+    "starterLineup": {
+      "PG": "doncic_2019_rookie",
+      "SG": "allen_1997_rookie",
+      "SF": "leonard_2012_rookie",
+      "PF": "green_2013_rookie",
+      "C": "rodman_1987_rookie"
+    },
+    "shardPerDuplicate": {
+      "Common": 5,
+      "Rare": 10,
+      "Epic": 25,
+      "Legendary": 60,
+      "Mythic": 150
+    },
+    "devCoinAmount": 1000,
+    "devShardAmount": 500
+  },
+  "highlightRarities": [
+    "Legendary",
+    "Mythic"
+  ]
+}

@@ -42,9 +42,9 @@ export function createMatchResult(match, data, { goTo }) {
     className: `result ${won ? 'result--win' : 'result--loss'}`,
     attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': '경기 결과' }
   }, [
-    el('p', { className: 'result__kicker pixel', text: won ? 'VICTORY' : 'DEFEAT' }),
+    el('p', { className: 'result__kicker num', text: won ? 'VICTORY' : 'DEFEAT' }),
     el('h2', { className: 'result__title', text: won ? '승리!' : '패배' }),
-    el('p', { className: 'result__score pixel', text: `${match.score.home} : ${match.score.away}` }),
+    el('p', { className: 'result__score num', text: `${match.score.home} : ${match.score.away}` }),
     el('p', { className: 'result__teams', text: `${match.teams.home.name} vs ${match.teams.away.name}` }),
     el('p', { className: 'result__mvp', text: `MVP ${mvpMember.player.nameKo} · ${describeLine(match.box.home[reward.mvp.slot])}` }),
     createRewardPanel(reward, match, data),
@@ -86,8 +86,8 @@ function createRewardPanel(reward, match, data) {
   return el('div', { className: 'reward' }, [
     el('p', { className: 'reward__title', text: `보상 · 전적 ${records.wins}승 ${records.losses}패` }),
     el('div', { className: 'reward__currency' }, [
-      el('span', { className: 'pixel', text: `+${reward.coin} COIN` }),
-      el('span', { className: 'pixel', text: `+${reward.shard} SHARD` })
+      el('span', { className: 'num', text: `+${reward.coin} COIN` }),
+      el('span', { className: 'num', text: `+${reward.shard} SHARD` })
     ]),
     reward.firstWin ? el('p', { className: 'reward__bonus', text: `이 팀 상대 첫 승 보너스! (+${data.rewards.firstWinBonus.coin} Coin · +${data.rewards.firstWinBonus.shard} Shard 포함)` }) : null,
     el('ul', { className: 'reward__exps' }, expLines)

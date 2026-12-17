@@ -65,8 +65,8 @@ function createCandidateButton(row, position, view, redraw) {
     attrs: { type: 'button', disabled: preview.blocked || isCurrent }
   }, [
     el('span', { className: 'candidate__ovr', attrs: { title: '이 칸에 넣었을 때 OVR' } }, [
-      el('span', { className: 'candidate__ovr-num pixel', text: String(slotOvr) }),
-      el('span', { className: 'candidate__ovr-label pixel', text: 'OVR' })
+      el('span', { className: 'candidate__ovr-num num', text: String(slotOvr) }),
+      el('span', { className: 'candidate__ovr-label num', text: 'OVR' })
     ]),
     el('span', { className: 'candidate__info' }, [
       el('span', { className: 'candidate__name', text: player.nameKo }),
@@ -74,7 +74,7 @@ function createCandidateButton(row, position, view, redraw) {
       el('span', { className: noteClass, text: isCurrent ? '지금 이 칸에 있어요' : preview.note })
     ]),
     el('span', { className: 'candidate__side' }, [
-      el('span', { className: 'candidate__cost pixel', text: `C${card.cost}` }),
+      el('span', { className: 'candidate__cost num', text: `C${card.cost}` }),
       el('span', { className: `fit-tag fit-tag--${fit}`, text: FIT_TEXT[fit] })
     ])
   ]);

@@ -2,7 +2,9 @@
 // main.js : 게임 시작점. 데이터를 불러오고 화면 전환을 담당한다.
 // =========================================
 import { loadGameData } from './core/dataLoader.js';
-import { initState, takeNotice } from './core/state.js';
+import { initState, enterProfile, getState } from './core/state.js';
+import { showStartNotice } from './ui/toast.js';
+import { getAutoLoginProfile } from './core/accounts.js';
 import { el } from './ui/dom.js';
 import { renderMainMenu } from './ui/mainMenu.js';
 import { renderLineup } from './ui/lineup.js';
@@ -12,9 +14,10 @@ import { renderSettings } from './ui/settings.js';
 import { renderMatchSelect } from './ui/matchSelect.js';
 import { renderMatch } from './ui/match.js';
 import { renderHelp } from './ui/help.js';
+import { renderLogin } from './ui/login.js';
 
 // 현재 게임 버전 (화면 왼쪽 위에 표시)
-const GAME_VERSION = 'v1.0';
+const GAME_VERSION = 'v1.05';
 
 // 화면 이름 → 화면을 만드는 함수. 새 화면을 만들면 여기에 한 줄 추가한다.
 const SCREENS = {
@@ -25,7 +28,8 @@ const SCREENS = {
   settings: renderSettings,
   matchSelect: renderMatchSelect,
   match: renderMatch,
-  help: renderHelp
+  help: renderHelp,
+  login: renderLogin
 };
 
 const app = document.getElementById('app');
@@ -35,6 +39,8 @@ const app = document.getElementById('app');
  * @param {string} screenName - SCREENS에 있는 화면 이름
  */
 function goTo(screenName) {
+  // 로그인하지 않았으면 어떤 화면이든 로그인 화면으로
+  if (screenName !== 'login' && !getState().save) screenName = 'login';
   const render = SCREENS[screenName];
   if (!render) {
     console.error(`[main] 없는 화면 이름입니다: ${screenName}`);
@@ -65,16 +71,15 @@ async function start() {
     showLoadError(error);
     return;
   }
-  goTo('mainMenu');
-  const notice = takeNotice();
-  if (notice) showToast(notice);
-}
-
-/** 화면 아래에 잠깐 떠 있는 알림 */
-function showToast(message) {
-  const toast = el('div', { className: 'toast', text: message, attrs: { role: 'alert' } });
-  document.body.append(toast);
-  setTimeout(() => toast.remove(), 8000);
+  // 로그인 유지한 계정이 있으면 바로 메인으로, 없으면 로그인 화면 (v1.05)
+  const profile = getAutoLoginProfile();
+  if (profile) {
+    enterProfile(profile);
+    goTo('mainMenu');
+    showStartNotice();
+  } else {
+    goTo('login');
+  }
 }
 
 start();

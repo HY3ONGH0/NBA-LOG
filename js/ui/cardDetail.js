@@ -142,7 +142,7 @@ function createOtherSeasons(card, data, onSelect) {
         className: `other-season other-season--${other.rarity.toLowerCase()}`,
         attrs: { type: 'button' }
       }, [
-        el('span', { className: 'other-season__ovr pixel', text: String(getCardOvr(getEffectiveCard(other.cardId), player, data.config)) }),
+        el('span', { className: 'other-season__ovr num', text: String(getCardOvr(getEffectiveCard(other.cardId), player, data.config)) }),
         el('span', { className: 'other-season__text' }, [
           el('b', { text: `${other.season} ${other.label}` }),
           el('span', { text: `${other.rarity} · 코스트 ${other.cost} · ${getOwnedText(other.cardId)}` })
@@ -158,7 +158,7 @@ function createPositionOvr(card, player, data) {
   return el('div', { className: 'pos-ovr' }, data.config.positions.map((position) => {
     const { ovr, fit } = getSlotOvr(card, player, position, data.config);
     return el('div', { className: `pos-ovr__item pos-ovr__item--${fit}` }, [
-      el('span', { className: 'pixel', text: position }),
+      el('span', { className: 'num', text: position }),
       el('span', { className: 'pos-ovr__value', text: String(ovr) }),
       el('span', { text: FIT_TEXT[fit] })
     ]);
@@ -188,7 +188,7 @@ function createStatRow(key, value, config, growth) {
       attrs: { role: 'meter', 'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': 99, 'aria-valuenow': value }
     }, [el('span', { className: fillClass, attrs: { style: `width:${value}%` } })]),
     el('span', { className: 'stat-row__value', text: String(value) }),
-    el('span', { className: 'stat-row__bonus pixel', text: bonus ? `+${bonus}` : '' })
+    el('span', { className: 'stat-row__bonus num', text: bonus ? `+${bonus}` : '' })
   ]);
 }
 

@@ -11,12 +11,12 @@ export function createWallet(collection) {
     el('span', { className: 'chip', attrs: { title: 'Coin: 팩을 살 때 쓰는 게임 안 재화' } }, [
       el('span', { className: 'wallet__coin', attrs: { 'aria-hidden': 'true' } }),
       'Coin ',
-      el('b', { className: 'pixel wallet__value', text: collection.coin.toLocaleString('ko-KR'), attrs: { 'data-wallet': 'coin' } })
+      el('b', { className: 'num wallet__value', text: collection.coin.toLocaleString('ko-KR'), attrs: { 'data-wallet': 'coin' } })
     ]),
     el('span', { className: 'chip', attrs: { title: 'Shard: 중복 카드에서 얻는 성장 재료 (v0.65부터 사용)' } }, [
       el('span', { className: 'wallet__shard', attrs: { 'aria-hidden': 'true' } }),
       'Shard ',
-      el('b', { className: 'pixel wallet__value', text: collection.shard.toLocaleString('ko-KR'), attrs: { 'data-wallet': 'shard' } })
+      el('b', { className: 'num wallet__value', text: collection.shard.toLocaleString('ko-KR'), attrs: { 'data-wallet': 'shard' } })
     ])
   ]);
 }

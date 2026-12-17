@@ -70,8 +70,8 @@ function createPackPanel(pack, data, save, onBuy) {
   const rates = describeRates(pack, data.cards, data.config.rarities);
   return el('article', { className: `pack pack--${pack.packId}${isSoon ? ' pack--soon' : ''}` }, [
     el('div', { className: 'pack__art', attrs: { 'aria-hidden': 'true' } }, [
-      el('span', { className: 'pack__art-name pixel', text: pack.name.toUpperCase() }),
-      el('span', { className: 'pack__art-count pixel', text: `×${pack.cardCount}` })
+      el('span', { className: 'pack__art-name num', text: pack.name.toUpperCase() }),
+      el('span', { className: 'pack__art-count num', text: `×${pack.cardCount}` })
     ]),
     el('div', { className: 'pack__body' }, [
       el('h2', { className: 'pack__title', text: pack.nameKo }),
@@ -85,8 +85,8 @@ function createPackPanel(pack, data, save, onBuy) {
         ])]),
         el('tbody', {}, rates.map((row) => el('tr', {}, [
           el('th', { className: `rate-table__rarity rate-table__rarity--${row.rarity.toLowerCase()}`, text: row.rarity, attrs: { scope: 'row' } }),
-          el('td', { className: 'pixel', text: `${row.rate}%` }),
-          el('td', { className: 'pixel', text: `${formatPercent(row.perCard)}%`, attrs: { title: `${row.rarity} 카드 ${row.cardCount}장 중 하나` } })
+          el('td', { className: 'num', text: `${row.rate}%` }),
+          el('td', { className: 'num', text: `${formatPercent(row.perCard)}%`, attrs: { title: `${row.rarity} 카드 ${row.cardCount}장 중 하나` } })
         ])))
       ]),
       button

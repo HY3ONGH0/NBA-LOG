@@ -21,7 +21,7 @@ export function renderMatchSelect({ goTo }) {
   const lineupBox = el('section', { className: `my-lineup${result.canConfirm ? '' : ' my-lineup--bad'}` }, [
     el('div', { className: 'my-lineup__head' }, [
       el('h2', { className: 'my-lineup__title', text: '내 라인업' }),
-      el('span', { className: 'pixel', text: `OVR ${myOvr ?? '-'} · 코스트 ${result.totalCost}/${result.costLimit}` })
+      el('span', { className: 'num', text: `OVR ${myOvr ?? '-'} · 코스트 ${result.totalCost}/${result.costLimit}` })
     ]),
     el('p', { className: 'my-lineup__names', text: data.config.positions.map((p) => `${p} ${lineup[p] ? data.playersById[data.cardsById[lineup[p]].playerId].nameKo : '-'}`).join(' · ') }),
     result.canConfirm ? null : el('p', { className: 'my-lineup__problem', text: `경기를 하려면 라인업을 고쳐 주세요: ${result.problems.join(' ')}` }),
@@ -45,7 +45,7 @@ export function renderMatchSelect({ goTo }) {
         el('div', { className: 'opponent__band', attrs: { 'aria-hidden': 'true' } }),
         el('div', { className: 'opponent__body' }, [
           el('p', { className: 'opponent__stars', text: `${'★'.repeat(teamDef.difficulty)}${'☆'.repeat(4 - teamDef.difficulty)} 난이도 ${teamDef.difficulty}` }),
-          el('h2', { className: 'opponent__name pixel', text: teamDef.name }),
+          el('h2', { className: 'opponent__name num', text: teamDef.name }),
           el('p', { className: 'opponent__sub', text: `${teamDef.nameKo} · 팀 OVR ${ovr}` }),
           el('p', { className: 'opponent__ai', text: `AI 성향: ${data.match.ai.styles[teamDef.style]?.label ?? teamDef.style} · AI 실력 ${Math.round((data.match.ai.skillByDifficulty[teamDef.difficulty] ?? 0.5) * 100)}%` }),
           createTeamRecord(teamDef, data),

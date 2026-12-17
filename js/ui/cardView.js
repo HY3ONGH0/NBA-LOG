@@ -36,25 +36,25 @@ export function createCardView(card, data, { size = 'md', tag = 'div' } = {}) {
   const photo = el('span', { className: 'card__photo' }, [
     createSilhouette(),
     el('span', { className: 'card__ovr-box' }, [
-      el('span', { className: 'card__ovr pixel', text: String(ovr) }),
-      el('span', { className: 'card__pos pixel', text: player.positions.main })
+      el('span', { className: 'card__ovr num', text: String(ovr) }),
+      el('span', { className: 'card__pos num', text: player.positions.main })
     ]),
-    el('span', { className: 'card__cost pixel', attrs: { title: '코스트' } }, [
+    el('span', { className: 'card__cost num', attrs: { title: '코스트' } }, [
       el('span', { text: String(card.cost) })
     ]),
-    stage === 'base' ? null : el('span', { className: 'card__stage pixel', text: growth.stage.label })
+    stage === 'base' ? null : el('span', { className: 'card__stage num', text: growth.stage.label })
   ].filter(Boolean));
 
   const plate = el('span', { className: 'card__plate' }, [
     el('span', { className: 'card__name', text: player.nameKo }),
-    el('span', { className: 'card__name-en pixel', text: player.name.toUpperCase() }),
+    el('span', { className: 'card__name-en num', text: player.name.toUpperCase() }),
     el('span', { className: 'card__team' }, [
       el('span', { className: 'card__swatch', attrs: { 'aria-hidden': 'true' } }),
       el('span', { className: 'card__team-text', text: `${team.city} · ${card.season}` })
     ]),
     el('span', { className: 'card__foot' }, [
       el('span', { className: 'card__label', text: card.label }),
-      el('span', { className: 'card__rarity pixel', text: growth?.ex ? 'EX' : card.rarity.toUpperCase() })
+      el('span', { className: 'card__rarity num', text: growth?.ex ? 'EX' : card.rarity.toUpperCase() })
     ]),
     growth ? createGrowthLine(growth, data.growth.maxBreakthrough) : null
   ].filter(Boolean));
@@ -70,7 +70,7 @@ function createGrowthLine(growth, maxBreakthrough) {
     pips.push(el('span', { className: i < growth.breakthrough ? 'card__pip card__pip--on' : 'card__pip' }));
   }
   return el('span', { className: 'card__growth' }, [
-    el('span', { className: 'card__level pixel', text: `LV ${growth.level}` }),
+    el('span', { className: 'card__level num', text: `LV ${growth.level}` }),
     el('span', { className: 'card__pips', attrs: { 'aria-hidden': 'true' } }, pips)
   ]);
 }

@@ -51,10 +51,10 @@ export function createGrowthPanel(card, data, message, onAction) {
   return el('section', { className: `growth growth--${g.stage.id}` }, [
     el('div', { className: 'growth__head' }, [
       el('h3', { className: 'card-detail__h', text: '성장' }),
-      el('span', { className: `stage-tag stage-tag--${g.stage.id} pixel`, text: g.stage.label })
+      el('span', { className: `stage-tag stage-tag--${g.stage.id} num`, text: g.stage.label })
     ]),
     el('div', { className: 'growth__row' }, [
-      el('span', { className: 'growth__level pixel', text: `LV ${g.level}` }),
+      el('span', { className: 'growth__level num', text: `LV ${g.level}` }),
       el('span', { className: 'growth__cap', text: `/ ${g.levelCap} (최대 ${getMaxLevel(rules)})` }),
       el('span', { className: 'growth__exp', text: atCap ? '레벨 상한' : `EXP ${g.exp} / ${g.expToNext}` })
     ]),

@@ -55,6 +55,7 @@
   .actions__row { gap: 8px; }
   .action { min-height: 64px; padding: 6px 10px; gap: 2px; }
   .action--pass { min-height: 52px; }
+  .action--play { min-height: 44px; }
   .breakdown { gap: 6px; padding: 8px 14px; }
 }
 
@@ -64,6 +65,7 @@
   .scoreboard__clock { font-size: 24px; }
   .action__pct { font-size: 18px; }
   .action__sub { display: none; }
+  .action--play { min-height: 38px; flex-direction: row; align-items: center; justify-content: space-between; }
   .breakdown__hint { display: none; }
   .handler__soon { display: none; }
 }

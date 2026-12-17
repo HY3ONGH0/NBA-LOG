@@ -2,7 +2,7 @@
 // ai.js : 상대 AI (v0.9, DOM 접근 없음, 순수 함수)
 //
 // 1) 행동마다 기대 득점을 계산한다.
-//    슛 = 확률 x 점수 / 패스 · 돌파 = 성공 확률 x (그다음에 할 수 있는 가장 좋은 행동의 기대 득점)
+//    슛 = 확률 x 점수 / 패스 · 돌파 · 전술 = 성공 확률 x (그다음에 할 수 있는 가장 좋은 행동의 기대 득점)
 //    (lookahead만큼 앞을 내다본다. 확률은 사람에게 보이는 것과 같은 probability.js 값)
 // 2) 팀 성향(style)의 가중치를 곱한다. 예: 3점 위주 팀은 3점슛 x1.45
 // 3) 실력(skill) 확률로 가장 점수가 높은 행동을 고르고, 아니면 점수 비율대로 무작위로 고른다.
@@ -11,6 +11,7 @@
 import { createRng, hashSeed } from '../core/rng.js';
 import { getActionOptions } from './probability.js';
 import { takeAction } from './match.js';
+import { projectSuccess } from './possession.js';
 
 /**
  * AI가 행동 하나를 고른다.
@@ -61,9 +62,8 @@ function optionValue(match, rules, option, depth) {
   const p = option.prob / 100;
   if (option.kind === 'shot') return p * option.points;
   if (depth <= 0) return 0;
-  const next = option.kind === 'pass'
-    ? { ...match, ball: option.target, lastPasser: match.ball, actionsUsed: match.actionsUsed + 1, inPaint: false }
-    : { ...match, inPaint: true, lastPasser: null, actionsUsed: match.actionsUsed + 1 };
+  // 성공하면 코트가 어떻게 바뀌는지 (자리 · 오픈 · 공 위치, v1.06)
+  const next = projectSuccess(match, rules, option);
   return p * bestValue(next, rules, depth - 1);
 }
 

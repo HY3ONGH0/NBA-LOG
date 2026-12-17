@@ -29,6 +29,7 @@ ES Modules와 JSON 불러오기 때문에 `index.html`을 더블클릭하면 실
 | v0.9 | 상대 AI: 기대 득점 계산(패스·돌파 한 수 앞), 팀 성향 · 난이도별 실력, AI 판단 이유 표시, 내 공격 AI에게 맡기기 | 완료 |
 | v1.0 | 첫 플레이 버전: 경기 보상(Coin · Shard · 카드 경험치 · 첫 승 보너스), 전적 저장(saveVersion 2), 결과 기록표 · MVP, 연습 경기, 게임 방법 | 완료 |
 | v1.05 | 중간점검 반영: 로그인 · 회원가입(이 브라우저 계정), 깔끔한 글꼴, 크롬북 · 패드 화면 맞춤, 슛 · 패스 · 돌파 · 덩크 · 리바운드 애니메이션과 성공 · 실패 배너 | 완료 |
+| v1.06 | 선수 움직임(빈자리 찾기 · 컷) · 오픈 찬스(OPEN · WIDE OPEN이 슛 확률에 반영) · 자리별 슛(3점 라인 · 골밑) · 전술 6가지(픽앤롤 · 픽앤팝 · 오프볼 스크린 · 아이솔레이션 · 포스트업 · 백도어 컷, 선수 능력치로 파트너 선택) | 완료 |
 | v1.1 | 스킬 효과 | 예정 |
 
 ## 폴더 구조 (현재)
@@ -46,6 +47,7 @@ NBA-LOG/
 │   ├── help.css          게임 방법 · 경기 보상 · 기록표
 │   ├── animation.css     코트 애니메이션 · 결과 배너
 │   ├── login.css         로그인 · 회원가입
+│   ├── tactics.css       OPEN 표시 · 전술 버튼 (v1.06)
 │   └── layout.css        화면 비율 맞추기 (크롬북 · 패드 · PC, 마지막에 불러옴)
 ├── data/                 밸런스 · 선수 데이터 (코드에 숫자를 직접 쓰지 않음)
 │   ├── config.json       코스트 한도, 포지션 페널티, OVR 가중치, 능력치 묶음
@@ -54,7 +56,7 @@ NBA-LOG/
 │   ├── skills.json       스킬 이름 · 설명 (효과는 v1.1부터)
 │   ├── franchises.json   팀 도시 이름 · 팀 색 (로고 없음)
 │   ├── teams.json        상대 가상 팀 (이름 · 색 · 선수 · 성향)
-│   ├── match.json        경기 규칙 (쿼터, 공격 수, 행동 수, 확률 숫자)
+│   ├── match.json        경기 규칙 (쿼터, 공격 수, 행동 수, 확률 숫자, 코트 자리 · 오픈 · 움직임 · 전술)
 │   ├── rewards.json      경기 보상 (난이도별 Coin · Shard, 경험치, 첫 승 보너스, MVP 점수)
 │   ├── growth.json       레벨 상한 · 경험치 · 돌파 비용 · 잠재력 · EX
 │   └── packs.json        팩 가격 · 장수 · 희귀도 확률 (화면 표시 = 실제 확률)
@@ -71,7 +73,10 @@ NBA-LOG/
     │   ├── collectionFilter.js 컬렉션 검색 · 필터 · 정렬
     │   ├── packs.js      팩 뽑기 · 중복 → Shard
     │   ├── match.js      경기 진행 (공격 · 슛 · 리바운드 · 쿼터 · 연장)
-    │   ├── probability.js 행동별 성공 확률
+    │   ├── probability.js 행동별 성공 확률 (자리 · 오픈 · 전술 포함)
+    │   ├── movement.js   코트 위 자리 · 오픈 정도 · 공 없는 선수 움직임
+    │   ├── tactics.js    전술 파트너 고르기 · 성공/실패 효과
+    │   ├── possession.js 공격 시작 대형 · 행동 성공 후 코트 변화
     │   ├── ai.js         상대 팀 AI (기대 득점 · 성향 · 실력)
     │   ├── rewards.js    경기 보상 · 전적 · MVP · 경기 시드
     │   ├── teamBuilder.js 경기에 나갈 두 팀 만들기
@@ -92,12 +97,13 @@ NBA-LOG/
         ├── toast.js      잠깐 뜨는 알림
         ├── match.js      경기 화면 진행 (행동 → 애니메이션 재생)
         ├── matchPanels.js 경기 화면 부분 (스코어보드 · 행동 버튼 · 기록)
-        ├── courtAnimation.js 공 · 선수 움직임 · 성공/실패 배너
+        ├── court.js      코트 · 선수 자리 · OPEN 표시
+        ├── courtAnimation.js 공 · 슛 · 리바운드 연출 · 성공/실패 배너
+        ├── courtMotion.js 돌파 · 전술 연출 · 선수들이 새 자리로 움직이기
         ├── matchResult.js 경기 결과 · 보상
         ├── boxScore.js   선수별 기록표
         ├── help.js       게임 방법
         ├── probabilityPanel.js 확률 근거 패널
-        ├── court.js      코트 · 선수 배치
         ├── sprite.js     도트 선수 캐릭터
         ├── cardView.js   카드 한 장 그리기
         └── cardDetail.js 카드 상세 창

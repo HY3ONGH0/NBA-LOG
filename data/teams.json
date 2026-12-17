@@ -48,8 +48,8 @@
         "level": 5
       },
       "SF": {
-        "cardId": "bryant_1997_rookie",
-        "level": 4
+        "cardId": "leonard_2012_rookie",
+        "level": 6
       },
       "PF": {
         "cardId": "nowitzki_2011_fmvp",
@@ -72,23 +72,23 @@
     "roster": {
       "PG": {
         "cardId": "paul_2008_allnba",
-        "level": 5
+        "level": 1
       },
       "SG": {
-        "cardId": "thompson_2016_allstar",
-        "level": 5
+        "cardId": "thompson_2013_sophomore",
+        "level": 4
       },
       "SF": {
-        "cardId": "durant_2011_scoring",
-        "level": 5
+        "cardId": "antetokounmpo_2017_mip",
+        "level": 1
       },
       "PF": {
         "cardId": "garnett_2008_dpoy",
-        "level": 6
+        "level": 1
       },
       "C": {
         "cardId": "oneal_1993_rookie",
-        "level": 8
+        "level": 1
       }
     }
   },
@@ -103,23 +103,28 @@
     "roster": {
       "PG": {
         "cardId": "magic_1987_mvp",
-        "level": 10
+        "level": 15,
+        "breakthrough": 1
       },
       "SG": {
         "cardId": "bryant_2008_mvp",
-        "level": 10
+        "level": 15,
+        "breakthrough": 1
       },
       "SF": {
         "cardId": "leonard_2019_fmvp",
-        "level": 10
+        "level": 15,
+        "breakthrough": 1
       },
       "PF": {
         "cardId": "duncan_2003_mvp",
-        "level": 10
+        "level": 15,
+        "breakthrough": 1
       },
       "C": {
         "cardId": "oneal_2000_mvp",
-        "level": 10
+        "level": 15,
+        "breakthrough": 1
       }
     }
   }

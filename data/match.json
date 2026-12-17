@@ -91,5 +91,62 @@
     "modifierLimit": 25,
     "min": 5,
     "max": 95
+  },
+  "ai": {
+    "lookahead": 2,
+    "skillByDifficulty": {
+      "1": 0.5,
+      "2": 0.7,
+      "3": 0.85,
+      "4": 0.95
+    },
+    "assistSkill": 0.9,
+    "styles": {
+      "balanced": {
+        "label": "고르게 공격",
+        "weights": {
+          "three": 1,
+          "mid": 1,
+          "drive": 1,
+          "layup": 1,
+          "dunk": 1,
+          "pass": 1
+        }
+      },
+      "threePoint": {
+        "label": "3점슛 위주",
+        "weights": {
+          "three": 1.25,
+          "mid": 0.95,
+          "drive": 0.9,
+          "layup": 1,
+          "dunk": 1,
+          "pass": 1.05
+        }
+      },
+      "inside": {
+        "label": "골밑 위주",
+        "weights": {
+          "three": 0.8,
+          "mid": 0.95,
+          "drive": 1.2,
+          "layup": 1.1,
+          "dunk": 1.15,
+          "pass": 1
+        }
+      },
+      "star": {
+        "label": "에이스 위주",
+        "weights": {
+          "three": 1,
+          "mid": 1.1,
+          "drive": 1.1,
+          "layup": 1,
+          "dunk": 1,
+          "pass": 0.9
+        },
+        "starBonus": 1.15
+      }
+    }
   }
 }

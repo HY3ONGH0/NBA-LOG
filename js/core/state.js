@@ -13,6 +13,8 @@ const state = {
   save: null,            // 저장 데이터 (collection, lineup, ...)
   confirmedLineup: null, // 확정 버튼을 누른 라인업 (저장하지 않음)
   notice: null,          // 시작할 때 알려 줄 문장 (저장 데이터 문제 등)
+  match: null,           // 진행 중인 경기 (v0.7~, 저장하지 않음)
+  matchOpponent: null,   // 고른 상대 팀 id
   /** 지금 라인업 { PG: cardId|null, ... } */
   get lineup() {
     return this.save.lineup;
@@ -182,4 +184,10 @@ export function addDevShard() {
 export function resetAllData() {
   state.save = resetSave(state.data.config);
   state.confirmedLineup = null;
+}
+
+// ---------- 경기 (v0.7) ----------
+export function setMatch(match, opponentId = state.matchOpponent) {
+  state.match = match;
+  state.matchOpponent = opponentId;
 }

@@ -1,0 +1,57 @@
+{
+  "periods": 4,
+  "possessionsPerTeamPerPeriod": 4,
+  "overtimePossessionsPerTeam": 2,
+  "periodSeconds": 720,
+  "overtimeSeconds": 300,
+  "maxActions": 3,
+  "points": {
+    "three": 3,
+    "mid": 2,
+    "layup": 2,
+    "dunk": 2
+  },
+  "myTeam": {
+    "name": "MY TEAM",
+    "nameKo": "내 팀",
+    "color": "#FF8A3D",
+    "trim": "#1A0E05"
+  },
+  "temporaryProbability": {
+    "three": {
+      "stat": "THREE",
+      "base": 35
+    },
+    "mid": {
+      "stat": "MID",
+      "base": 42
+    },
+    "layup": {
+      "stat": "LAYUP",
+      "base": 55
+    },
+    "dunk": {
+      "stat": "DUNK",
+      "base": 62,
+      "minStat": 60
+    },
+    "drive": {
+      "stat": "HANDLE",
+      "base": 55
+    },
+    "pass": {
+      "stat": "PASS",
+      "base": 88
+    },
+    "statFactor": 0.5,
+    "min": 5,
+    "max": 95
+  },
+  "rebound": {
+    "offensiveBase": 28,
+    "min": 10,
+    "max": 45,
+    "factor": 0.5,
+    "maxOffensivePerPossession": 2
+  }
+}

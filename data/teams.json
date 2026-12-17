@@ -1,0 +1,126 @@
+[
+  {
+    "teamId": "northside",
+    "name": "NORTHSIDE WOLVES",
+    "nameKo": "노스사이드 울브스",
+    "difficulty": 1,
+    "color": "#5B6577",
+    "trim": "#EEF2F8",
+    "style": "balanced",
+    "roster": {
+      "PG": {
+        "cardId": "doncic_2019_rookie",
+        "level": 1
+      },
+      "SG": {
+        "cardId": "allen_1997_rookie",
+        "level": 3
+      },
+      "SF": {
+        "cardId": "leonard_2012_rookie",
+        "level": 3
+      },
+      "PF": {
+        "cardId": "green_2013_rookie",
+        "level": 5
+      },
+      "C": {
+        "cardId": "rodman_1987_rookie",
+        "level": 5
+      }
+    }
+  },
+  {
+    "teamId": "harbor",
+    "name": "HARBOR CITY GULLS",
+    "nameKo": "하버시티 걸스",
+    "difficulty": 2,
+    "color": "#2B7A8C",
+    "trim": "#F2E6C9",
+    "style": "threePoint",
+    "roster": {
+      "PG": {
+        "cardId": "curry_2010_rookie",
+        "level": 5
+      },
+      "SG": {
+        "cardId": "thompson_2013_sophomore",
+        "level": 5
+      },
+      "SF": {
+        "cardId": "bryant_1997_rookie",
+        "level": 4
+      },
+      "PF": {
+        "cardId": "nowitzki_2011_fmvp",
+        "level": 1
+      },
+      "C": {
+        "cardId": "duncan_1998_rookie",
+        "level": 2
+      }
+    }
+  },
+  {
+    "teamId": "ironwood",
+    "name": "IRONWOOD BEARS",
+    "nameKo": "아이언우드 베어스",
+    "difficulty": 3,
+    "color": "#7A4B2A",
+    "trim": "#E8C07A",
+    "style": "inside",
+    "roster": {
+      "PG": {
+        "cardId": "paul_2008_allnba",
+        "level": 5
+      },
+      "SG": {
+        "cardId": "thompson_2016_allstar",
+        "level": 5
+      },
+      "SF": {
+        "cardId": "durant_2011_scoring",
+        "level": 5
+      },
+      "PF": {
+        "cardId": "garnett_2008_dpoy",
+        "level": 6
+      },
+      "C": {
+        "cardId": "oneal_1993_rookie",
+        "level": 8
+      }
+    }
+  },
+  {
+    "teamId": "skyline",
+    "name": "SKYLINE KINGS",
+    "nameKo": "스카이라인 킹스",
+    "difficulty": 4,
+    "color": "#3A2A6B",
+    "trim": "#FFD46B",
+    "style": "star",
+    "roster": {
+      "PG": {
+        "cardId": "magic_1987_mvp",
+        "level": 10
+      },
+      "SG": {
+        "cardId": "bryant_2008_mvp",
+        "level": 10
+      },
+      "SF": {
+        "cardId": "leonard_2019_fmvp",
+        "level": 10
+      },
+      "PF": {
+        "cardId": "duncan_2003_mvp",
+        "level": 10
+      },
+      "C": {
+        "cardId": "oneal_2000_mvp",
+        "level": 10
+      }
+    }
+  }
+]

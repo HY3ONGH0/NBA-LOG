@@ -491,3 +491,13 @@
   font-size: 9px;
   white-space: nowrap;
 }
+
+/* ----- 상대 AI (v0.9) ----- */
+.ai-reason {
+  margin-left: 6px;
+  color: #8fb4ff;
+  font-size: 11px;
+}
+
+.opponent__ai { margin: 0; color: #8fb4ff; font-size: 12px; }
+.actions__assist { align-self: flex-end; }

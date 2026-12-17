@@ -1,0 +1,144 @@
+// =========================================
+// cardDetail.js : 카드 상세 창 (능력치 막대, 포지션별 OVR, 스킬)
+// 닫기: 닫기 버튼, ESC 키, 바깥 어두운 곳 클릭
+// =========================================
+import { el } from './dom.js';
+import { createCardView } from './cardView.js';
+import { getCardOvr, getSlotOvr } from '../engine/ovr.js';
+
+const FIT_TEXT = { main: '주', sub: '부', other: '그 외' };
+
+/**
+ * 카드 상세 창을 연다.
+ * @param {string} cardId
+ * @param {object} data - 게임 데이터
+ */
+export function openCardDetail(cardId, data) {
+  const card = data.cardsById[cardId];
+  const player = data.playersById[card.playerId];
+  const team = data.franchisesById[card.team];
+  const opener = document.activeElement; // 닫으면 포커스를 돌려줄 곳
+
+  const titleId = `card-detail-title-${card.cardId}`;
+  const closeButton = el('button', { className: 'card-detail__close', text: '닫기 ✕', attrs: { type: 'button' } });
+
+  const dialog = el('section', {
+    className: 'card-detail',
+    attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId }
+  }, [
+    closeButton,
+    el('div', { className: 'card-detail__left' }, [createCardView(card, data, { size: 'lg' })]),
+    el('div', { className: 'card-detail__right' }, [
+      el('p', { className: 'card-detail__kicker', text: `${card.season} · ${card.label} · ${card.rarity.toUpperCase()}` }),
+      el('h2', { className: 'card-detail__title', text: player.nameKo, attrs: { id: titleId } }),
+      el('p', { className: 'card-detail__sub', text: `${player.name} · ${team.city}` }),
+      createFacts(card, player, data),
+      el('h3', { className: 'card-detail__h', text: '포지션별 OVR (포지션 보정 포함)' }),
+      createPositionOvr(card, player, data),
+      el('h3', { className: 'card-detail__h', text: '능력치' }),
+      createStatGroups(card, data.config),
+      el('h3', { className: 'card-detail__h', text: '스킬' }),
+      createSkills(card, data),
+      el('p', { className: 'card-detail__note', text: '스킬 효과는 v1.1부터 경기에 적용됩니다. 선수 사진은 나중에 직접 넣을 수 있게 할 예정이에요.' })
+    ])
+  ]);
+
+  const backdrop = el('div', { className: 'modal-backdrop' }, [dialog]);
+
+  function close() {
+    document.removeEventListener('keydown', onKeyDown);
+    backdrop.remove();
+    if (opener && document.body.contains(opener)) opener.focus();
+  }
+
+  function onKeyDown(event) {
+    if (event.key === 'Escape') {
+      close();
+      return;
+    }
+    // Tab 키가 창 밖으로 나가지 않게 한다
+    if (event.key === 'Tab') {
+      const focusable = dialog.querySelectorAll('button');
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  }
+
+  closeButton.addEventListener('click', close);
+  backdrop.addEventListener('click', (event) => {
+    if (event.target === backdrop) close();
+  });
+  document.addEventListener('keydown', onKeyDown);
+
+  document.body.append(backdrop);
+  closeButton.focus();
+  return close;
+}
+
+function createFacts(card, player, data) {
+  const positions = [player.positions.main, ...player.positions.sub].join(' / ');
+  const facts = [
+    ['OVR', String(getCardOvr(card, player, data.config))],
+    ['코스트', String(card.cost)],
+    ['포지션', positions],
+    ['희귀도', card.rarity]
+  ];
+  return el('div', { className: 'card-detail__facts' }, facts.map(([label, value]) =>
+    el('div', { className: 'fact' }, [
+      el('span', { className: 'fact__label', text: label }),
+      el('span', { className: 'fact__value', text: value })
+    ])
+  ));
+}
+
+function createPositionOvr(card, player, data) {
+  return el('div', { className: 'pos-ovr' }, data.config.positions.map((position) => {
+    const { ovr, fit } = getSlotOvr(card, player, position, data.config);
+    return el('div', { className: `pos-ovr__item pos-ovr__item--${fit}` }, [
+      el('span', { className: 'pixel', text: position }),
+      el('span', { className: 'pos-ovr__value', text: String(ovr) }),
+      el('span', { text: FIT_TEXT[fit] })
+    ]);
+  }));
+}
+
+function createStatGroups(card, config) {
+  return el('div', { className: 'stat-groups' }, Object.entries(config.statGroups).map(([groupName, keys]) =>
+    el('div', { className: 'stat-group' }, [
+      el('h4', { className: 'stat-group__title', text: groupName }),
+      ...keys.map((key) => createStatRow(key, card.stats[key], config))
+    ])
+  ));
+}
+
+function createStatRow(key, value, config) {
+  const name = config.statLabels[key] || key;
+  let fillClass = 'stat-row__fill';
+  if (value >= 90) fillClass += ' stat-row__fill--elite';
+  else if (value >= 80) fillClass += ' stat-row__fill--high';
+  return el('div', { className: 'stat-row' }, [
+    el('span', { className: 'stat-row__name', text: name }),
+    el('span', {
+      className: 'stat-row__bar',
+      attrs: { role: 'meter', 'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': 99, 'aria-valuenow': value }
+    }, [el('span', { className: fillClass, attrs: { style: `width:${value}%` } })]),
+    el('span', { className: 'stat-row__value', text: String(value) })
+  ]);
+}
+
+function createSkills(card, data) {
+  return el('ul', { className: 'skill-list' }, card.skills.map((skillId) => {
+    const skill = data.skillsById[skillId];
+    return el('li', { className: 'skill' }, [
+      el('p', { className: 'skill__name', text: skill.name }),
+      el('p', { className: 'skill__desc', text: skill.description })
+    ]);
+  }));
+}

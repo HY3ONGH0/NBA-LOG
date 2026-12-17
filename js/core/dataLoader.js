@@ -6,7 +6,9 @@
 const DATA_FILES = {
   config: 'data/config.json',
   players: 'data/players.json',
-  cards: 'data/cards.json'
+  cards: 'data/cards.json',
+  skills: 'data/skills.json',
+  franchises: 'data/franchises.json'
 };
 
 /**
@@ -32,7 +34,7 @@ async function loadJson(path) {
 
 /**
  * 게임에 필요한 데이터를 모두 불러오고, id로 빨리 찾을 수 있게 정리한다.
- * @returns {Promise<object>} { config, players, cards, playersById, cardsById }
+ * @returns {Promise<object>} { config, players, cards, skills, franchises, playersById, cardsById, skillsById, franchisesById }
  */
 export async function loadGameData() {
   const names = Object.keys(DATA_FILES);
@@ -44,14 +46,41 @@ export async function loadGameData() {
 
   data.playersById = indexBy(data.players, 'playerId');
   data.cardsById = indexBy(data.cards, 'cardId');
+  data.skillsById = indexBy(data.skills, 'skillId');
+  data.franchisesById = indexBy(data.franchises, 'teamId');
 
-  // 카드가 없는 선수를 가리키면 바로 알 수 있게 검사
+  validateCards(data);
+  return data;
+}
+
+/**
+ * 카드 데이터가 다른 파일과 잘 이어지는지 검사한다.
+ * 잘못되면 어떤 카드의 어떤 값이 문제인지 화면에 보이도록 오류를 던진다.
+ */
+function validateCards(data) {
+  const statKeys = Object.values(data.config.statGroups).flat();
   for (const card of data.cards) {
+    const where = `cards.json의 ${card.cardId}`;
     if (!data.playersById[card.playerId]) {
-      throw new Error(`cards.json의 ${card.cardId}가 없는 선수(${card.playerId})를 가리킵니다.`);
+      throw new Error(`${where}가 없는 선수(${card.playerId})를 가리킵니다.`);
+    }
+    if (!data.franchisesById[card.team]) {
+      throw new Error(`${where}의 팀(${card.team})이 franchises.json에 없습니다.`);
+    }
+    if (!data.config.rarities.includes(card.rarity)) {
+      throw new Error(`${where}의 희귀도(${card.rarity})가 config.json의 rarities에 없습니다.`);
+    }
+    for (const skillId of card.skills) {
+      if (!data.skillsById[skillId]) {
+        throw new Error(`${where}의 스킬(${skillId})이 skills.json에 없습니다.`);
+      }
+    }
+    for (const key of statKeys) {
+      if (typeof card.stats[key] !== 'number') {
+        throw new Error(`${where}에 능력치 ${key}가 없습니다.`);
+      }
     }
   }
-  return data;
 }
 
 function indexBy(list, key) {

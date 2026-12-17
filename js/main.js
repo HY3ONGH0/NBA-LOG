@@ -8,7 +8,7 @@ import { renderMainMenu } from './ui/mainMenu.js';
 import { renderLineup } from './ui/lineup.js';
 
 // 현재 게임 버전 (화면 왼쪽 위에 표시)
-const GAME_VERSION = 'v0.2';
+const GAME_VERSION = 'v0.3';
 
 // 화면 이름 → 화면을 만드는 함수. 새 화면을 만들면 여기에 한 줄 추가한다.
 const SCREENS = {

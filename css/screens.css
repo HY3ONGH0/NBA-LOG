@@ -417,18 +417,17 @@
   color: var(--accent-ink);
 }
 
-.slot__name {
-  font-family: var(--font-title);
-  font-size: 18px;
+.slot--filled .slot__pick {
+  /* 카드가 칸 너비에 꼭 맞게: 카드 크기 = 칸 너비 (container 단위) */
+  container-type: inline-size;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 6px;
 }
 
-.slot__meta {
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
-.slot__cost {
-  font-size: 14px;
+.slot--filled .slot__pick .card {
+  font-size: calc(100cqi / 16.8);
+  box-shadow: 0.3em 0.3em 0 #000;
 }
 
 .slot__plus {
@@ -443,7 +442,13 @@
   font-weight: 700;
 }
 
-.slot__remove {
+.slot__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.slot__action {
   min-height: 32px;
   border: 2px solid var(--line);
   background: none;
@@ -453,9 +458,22 @@
   cursor: pointer;
 }
 
-.slot__remove:hover {
+.slot__action:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.slot__action--remove:hover {
   border-color: var(--rarity-mythic);
   color: #ff8f8f;
+}
+
+.slot .fit-tag {
+  text-align: center;
+}
+
+.fit-tag b {
+  font-weight: 700;
 }
 
 .fit-tag {
@@ -483,7 +501,7 @@
 }
 
 .candidates {
-  flex: 1 1 300px;
+  flex: 1 1 360px;
   max-width: 100%;
   border: 2px solid var(--line);
   background: var(--surface);
@@ -521,6 +539,63 @@
   overflow-y: auto;
   list-style: none;
 }
+
+.candidate-row {
+  display: flex;
+  gap: 6px;
+}
+
+.candidate-row .candidate {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.candidate__detail {
+  flex: 0 0 auto;
+  width: 42px;
+  border: 2px solid #2a3140;
+  background: #0f131c;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.candidate__detail:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.candidate__ovr {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--rarity, var(--line));
+  background: #0a0d14;
+  line-height: 1;
+}
+
+.candidate__ovr-num {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--rarity, var(--text));
+}
+
+.candidate__ovr-label {
+  margin-top: 2px;
+  font-size: 8px;
+  color: var(--text-muted);
+}
+
+.candidate--common { --rarity: var(--rarity-common); }
+.candidate--rare { --rarity: var(--rarity-rare); }
+.candidate--epic { --rarity: var(--rarity-epic); }
+.candidate--legendary { --rarity: var(--rarity-legendary); }
+.candidate--mythic { --rarity: var(--rarity-mythic); }
 
 .candidate {
   display: flex;

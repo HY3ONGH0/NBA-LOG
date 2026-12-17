@@ -1,0 +1,22 @@
+[
+  {"playerId": "curry", "name": "Stephen Curry", "nameKo": "스테픈 커리", "positions": {"main": "PG", "sub": ["SG"]}, "look": {"skin": "tan", "hair": "short", "beard": "none"}},
+  {"playerId": "magic", "name": "Magic Johnson", "nameKo": "매직 존슨", "positions": {"main": "PG", "sub": ["SF"]}, "look": {"skin": "brown", "hair": "short", "beard": "none"}},
+  {"playerId": "paul", "name": "Chris Paul", "nameKo": "크리스 폴", "positions": {"main": "PG", "sub": []}, "look": {"skin": "brown", "hair": "buzz", "beard": "none"}},
+  {"playerId": "doncic", "name": "Luka Doncic", "nameKo": "루카 돈치치", "positions": {"main": "PG", "sub": ["SG"]}, "look": {"skin": "light", "hair": "short", "beard": "none", "hairColor": "#5A3A1E"}},
+  {"playerId": "jordan", "name": "Michael Jordan", "nameKo": "마이클 조던", "positions": {"main": "SG", "sub": ["SF"]}, "look": {"skin": "dark", "hair": "bald", "beard": "mustache"}},
+  {"playerId": "bryant", "name": "Kobe Bryant", "nameKo": "코비 브라이언트", "positions": {"main": "SG", "sub": ["SF"]}, "look": {"skin": "brown", "hair": "buzz", "beard": "none"}},
+  {"playerId": "thompson", "name": "Klay Thompson", "nameKo": "클레이 톰프슨", "positions": {"main": "SG", "sub": ["SF"]}, "look": {"skin": "tan", "hair": "short", "beard": "none"}},
+  {"playerId": "allen", "name": "Ray Allen", "nameKo": "레이 알렌", "positions": {"main": "SG", "sub": ["SF"]}, "look": {"skin": "brown", "hair": "buzz", "beard": "goatee"}},
+  {"playerId": "james", "name": "LeBron James", "nameKo": "르브론 제임스", "positions": {"main": "SF", "sub": ["PF", "PG"]}, "look": {"skin": "dark", "hair": "buzz", "beard": "full", "headband": true}},
+  {"playerId": "durant", "name": "Kevin Durant", "nameKo": "케빈 듀란트", "positions": {"main": "SF", "sub": ["PF"]}, "look": {"skin": "brown", "hair": "short", "beard": "goatee"}},
+  {"playerId": "leonard", "name": "Kawhi Leonard", "nameKo": "카와이 레너드", "positions": {"main": "SF", "sub": []}, "look": {"skin": "dark", "hair": "short", "beard": "goatee"}},
+  {"playerId": "duncan", "name": "Tim Duncan", "nameKo": "팀 던컨", "positions": {"main": "PF", "sub": ["C"]}, "look": {"skin": "brown", "hair": "buzz", "beard": "none"}},
+  {"playerId": "antetokounmpo", "name": "Giannis Antetokounmpo", "nameKo": "야니스 아데토쿤보", "positions": {"main": "PF", "sub": ["SF", "C"]}, "look": {"skin": "dark", "hair": "short", "beard": "full"}},
+  {"playerId": "nowitzki", "name": "Dirk Nowitzki", "nameKo": "덕 노비츠키", "positions": {"main": "PF", "sub": []}, "look": {"skin": "light", "hair": "medium", "beard": "none", "hairColor": "#8A6A3A"}},
+  {"playerId": "garnett", "name": "Kevin Garnett", "nameKo": "케빈 가넷", "positions": {"main": "PF", "sub": ["C"]}, "look": {"skin": "dark", "hair": "bald", "beard": "goatee"}},
+  {"playerId": "green", "name": "Draymond Green", "nameKo": "드레이먼드 그린", "positions": {"main": "PF", "sub": ["C"]}, "look": {"skin": "dark", "hair": "buzz", "beard": "goatee"}},
+  {"playerId": "rodman", "name": "Dennis Rodman", "nameKo": "데니스 로드맨", "positions": {"main": "PF", "sub": ["C"]}, "look": {"skin": "dark", "hair": "short", "beard": "none", "hairColor": "#3FD0E0"}},
+  {"playerId": "oneal", "name": "Shaquille O'Neal", "nameKo": "샤킬 오닐", "positions": {"main": "C", "sub": []}, "look": {"skin": "deep", "hair": "bald", "beard": "goatee"}},
+  {"playerId": "jokic", "name": "Nikola Jokic", "nameKo": "니콜라 요키치", "positions": {"main": "C", "sub": []}, "look": {"skin": "light", "hair": "buzz", "beard": "none", "hairColor": "#6B4A2A"}},
+  {"playerId": "embiid", "name": "Joel Embiid", "nameKo": "조엘 엠비드", "positions": {"main": "C", "sub": []}, "look": {"skin": "deep", "hair": "buzz", "beard": "none"}}
+]

@@ -18,8 +18,15 @@ ES Modules와 JSON 불러오기 때문에 `index.html`을 더블클릭하면 실
 | 버전 | 내용 | 상태 |
 |---|---|---|
 | v0.1 | 메인 메뉴 | 완료 |
-| v0.2 | 팀 편성 화면, 코스트, 화면 이동 | 예정 |
-| v0.3 | 선수 카드 UI, 카드 상세, 대표 선수 20명 | 예정 |
+| v0.2 | 팀 편성 화면, 코스트, 화면 이동 | 완료 |
+| v0.3 | 선수 카드 UI, 카드 상세, 대표 선수 20명, OVR 계산 | 완료 |
+| v0.4 | 컬렉션 화면 (검색, 포지션 · 희귀도 필터, 정렬) | 완료 |
+| v0.5 | Coin · Shard, 팩 상점 · 개봉, 자동 저장, 설정(저장 초기화) | 완료 |
+| v0.6 | 시즌 카드 14장 추가(총 34장), 시즌 팩 · 2010년대, 다른 시즌 카드 보기 | 완료 |
+| v0.65 | 카드 성장 (레벨, 경험치, 한계 돌파, 잠재력, EX 각성) + 카드 진화 디자인 BASE → HOLO → PRISM → EX | 완료 |
+| v0.7 | 빠른 경기: 상대 고르기, 경기 화면(코트 · 도트 선수 · 스코어보드 · 행동 버튼 · 기록), 임시 판정 | 완료 |
+| v0.8 | 확률 엔진: 수비수 · 포지션 · 상황 보정, 확률 근거 패널, 주사위 공개, 같은 시드 = 같은 결과 | 완료 |
+| v0.9 | 상대 AI: 기대 득점 계산(패스·돌파 한 수 앞), 팀 성향 · 난이도별 실력, AI 판단 이유 표시, 내 공격 AI에게 맡기기 | 완료 |
 
 ## 폴더 구조 (현재)
 
@@ -27,11 +34,55 @@ ES Modules와 JSON 불러오기 때문에 `index.html`을 더블클릭하면 실
 NBA-LOG/
 ├── index.html
 ├── css/
-│   ├── base.css       공통 색 · 글꼴 · 버튼
-│   └── screens.css    화면별 배치
+│   ├── base.css          공통 색 · 글꼴 · 버튼
+│   ├── card.css          선수 카드 · 카드 상세 창
+│   ├── growth.css        카드 진화 단계 · 성장 칸
+│   ├── screens.css       화면별 배치
+│   ├── shop.css          팩 상점 · 팩 개봉 · 설정
+│   └── match.css         빠른 경기 · 경기 화면 · 결과
+├── data/                 밸런스 · 선수 데이터 (코드에 숫자를 직접 쓰지 않음)
+│   ├── config.json       코스트 한도, 포지션 페널티, OVR 가중치, 능력치 묶음
+│   ├── players.json      선수 공통 정보 (20명)
+│   ├── cards.json        시즌 카드 34장 (능력치 16개, 희귀도, 코스트, 스킬)
+│   ├── skills.json       스킬 이름 · 설명 (효과는 v1.1부터)
+│   ├── franchises.json   팀 도시 이름 · 팀 색 (로고 없음)
+│   ├── teams.json        상대 가상 팀 (이름 · 색 · 선수 · 성향)
+│   ├── match.json        경기 규칙 (쿼터, 공격 수, 행동 수, 확률 숫자)
+│   ├── growth.json       레벨 상한 · 경험치 · 돌파 비용 · 잠재력 · EX
+│   └── packs.json        팩 가격 · 장수 · 희귀도 확률 (화면 표시 = 실제 확률)
 └── js/
-    ├── main.js        시작점, 화면 전환
-    └── ui/
-        ├── dom.js     요소 만들기 도우미
-        └── mainMenu.js 메인 메뉴 화면
+    ├── main.js           시작점, 데이터 불러오기, 화면 전환
+    ├── core/
+    │   ├── dataLoader.js JSON 불러오기 + 데이터 검사 (실패 시 화면에 오류 표시)
+    │   ├── rng.js        시드 난수 (같은 시드 = 같은 결과)
+    │   ├── save.js       localStorage 저장 · 버전 변환 · 망가진 데이터 처리
+    │   └── state.js      현재 게임 상태 (바뀔 때마다 자동 저장)
+    ├── engine/           계산 로직 (DOM 접근 없음)
+    │   ├── lineupRules.js 코스트 · 중복 · 포지션 적합도 검사
+    │   ├── collectionFilter.js 컬렉션 검색 · 필터 · 정렬
+    │   ├── packs.js      팩 뽑기 · 중복 → Shard
+    │   ├── match.js      경기 진행 (공격 · 슛 · 리바운드 · 쿼터 · 연장)
+    │   ├── probability.js 행동별 성공 확률
+    │   ├── ai.js         상대 팀 공격
+    │   ├── teamBuilder.js 경기에 나갈 두 팀 만들기
+    │   ├── growth.js     레벨 · 경험치 · 한계 돌파 · 잠재력 · EX · 진화 단계
+    │   └── ovr.js        OVR 계산 (포지션별 가중치 + 포지션 보정)
+    └── ui/               화면 그리기
+        ├── dom.js        요소 만들기 도우미
+        ├── mainMenu.js   메인 메뉴
+        ├── lineup.js     팀 편성
+        ├── lineupCandidates.js 팀 편성 후보 목록
+        ├── collection.js 컬렉션
+        ├── shop.js       팩 상점
+        ├── packOpening.js 팩 개봉 연출
+        ├── settings.js   설정
+        ├── wallet.js     Coin · Shard 표시
+        ├── matchSelect.js 빠른 경기 상대 고르기
+        ├── match.js      경기 화면
+        ├── matchResult.js 경기 결과
+        ├── probabilityPanel.js 확률 근거 패널
+        ├── court.js      코트 · 선수 배치
+        ├── sprite.js     도트 선수 캐릭터
+        ├── cardView.js   카드 한 장 그리기
+        └── cardDetail.js 카드 상세 창
 ```

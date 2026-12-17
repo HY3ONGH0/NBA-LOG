@@ -1,0 +1,18 @@
+[
+  {"teamId": "GSW", "city": "GOLDEN STATE", "color": "#1D4FA8", "trim": "#FFC72C"},
+  {"teamId": "LAL", "city": "LOS ANGELES", "color": "#552583", "trim": "#FDB927"},
+  {"teamId": "NOP", "city": "NEW ORLEANS", "color": "#0C2340", "trim": "#C8102E"},
+  {"teamId": "DAL", "city": "DALLAS", "color": "#00538C", "trim": "#B8C4CA"},
+  {"teamId": "CHI", "city": "CHICAGO", "color": "#C8102E", "trim": "#FFFFFF"},
+  {"teamId": "MIL", "city": "MILWAUKEE", "color": "#00471B", "trim": "#EEE1C6"},
+  {"teamId": "MIA", "city": "MIAMI", "color": "#98002E", "trim": "#F9A01B"},
+  {"teamId": "OKC", "city": "OKLAHOMA CITY", "color": "#007AC1", "trim": "#EF3B24"},
+  {"teamId": "SAS", "city": "SAN ANTONIO", "color": "#2E2E2E", "trim": "#C4CED4"},
+  {"teamId": "BOS", "city": "BOSTON", "color": "#007A33", "trim": "#FFFFFF"},
+  {"teamId": "DET", "city": "DETROIT", "color": "#C8102E", "trim": "#1D42BA"},
+  {"teamId": "DEN", "city": "DENVER", "color": "#0E2240", "trim": "#FEC524"},
+  {"teamId": "PHI", "city": "PHILADELPHIA", "color": "#006BB6", "trim": "#ED174C"},
+  {"teamId": "CLE", "city": "CLEVELAND", "color": "#860038", "trim": "#FDBB30"},
+  {"teamId": "TOR", "city": "TORONTO", "color": "#CE1141", "trim": "#000000"},
+  {"teamId": "ORL", "city": "ORLANDO", "color": "#0077C0", "trim": "#C4CED4"}
+]

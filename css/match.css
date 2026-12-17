@@ -1,0 +1,503 @@
+/* =========================================
+   match.css : 빠른 경기 · 경기 화면 · 결과 (v0.7)
+   ========================================= */
+
+/* ----- 상대 고르기 ----- */
+.match-select__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 28px 48px;
+}
+
+.my-lineup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 2px solid var(--line);
+  border-left: 6px solid #8fd18b;
+  background: var(--surface);
+}
+
+.my-lineup--bad { border-left-color: var(--rarity-mythic); }
+
+.my-lineup__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.my-lineup__title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.my-lineup__names { margin: 0; color: var(--text-muted); font-size: 13px; }
+.my-lineup__problem { margin: 0; color: #ffb3b3; font-size: 13px; }
+.my-lineup .chip-button { align-self: flex-start; }
+
+.opponent-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opponent {
+  display: flex;
+  height: 100%;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  box-shadow: 4px 4px 0 #000;
+}
+
+.opponent__band {
+  flex: 0 0 14px;
+  background: linear-gradient(180deg, var(--team) 70%, var(--trim) 70%);
+}
+
+.opponent__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+}
+
+.opponent__stars { margin: 0; color: var(--rarity-legendary); font-size: 13px; }
+.opponent__name { margin: 0; font-size: 16px; font-weight: 700; }
+.opponent__sub, .opponent__roster { margin: 0; color: var(--text-muted); font-size: 12px; }
+.opponent__start { margin-top: auto; width: 100%; min-width: 0; }
+
+/* ----- 스코어보드 ----- */
+.scoreboard {
+  display: grid;
+  grid-template-columns: 1fr 240px 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 28px;
+  border-bottom: 2px solid var(--line-soft);
+  background: #0e121a;
+}
+
+.scoreboard__team {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.scoreboard__team--away { flex-direction: row-reverse; text-align: right; }
+
+.scoreboard__bar { flex: 0 0 12px; height: 44px; }
+
+.scoreboard__names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.scoreboard__name {
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scoreboard__sub { color: var(--text-muted); font-size: 12px; }
+
+.scoreboard__score {
+  margin-left: auto;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.scoreboard__team--away .scoreboard__score { margin-left: 0; margin-right: auto; }
+.scoreboard__team--home .scoreboard__score { color: var(--accent); }
+
+.scoreboard__center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.scoreboard__period { color: var(--rarity-mythic); font-size: 13px; font-weight: 700; }
+.scoreboard__clock { font-size: 30px; font-weight: 700; line-height: 1; }
+.scoreboard__poss { color: #c4cbd8; font-size: 12px; }
+
+/* ----- 본문 ----- */
+.match__body {
+  display: flex;
+  gap: 20px;
+  padding: 18px 28px 28px;
+}
+
+.match__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.match__side {
+  display: flex;
+  flex: 0 0 330px;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ----- 코트 ----- */
+.court {
+  position: relative;
+  aspect-ratio: 880 / 290;
+  background: #1a140e;
+  border: 2px solid #2e2418;
+  overflow: hidden;
+}
+
+.court__lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #4a3a26;
+  stroke-width: 3;
+}
+
+.court__rim { stroke: var(--accent); }
+
+.token {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  transform: translateX(-50%);
+  transition: left 0.3s ease, top 0.3s ease;
+}
+
+.token__shadow {
+  position: absolute;
+  top: 32px;
+  width: 40px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.token--ball .token__shadow { background: rgba(255, 138, 61, 0.8); }
+
+.token__tag {
+  position: relative;
+  padding: 0 3px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 11px;
+  background: var(--jersey);
+  color: var(--trim);
+}
+
+.token--away .token__tag { background: #2a3140; color: #dce2ec; }
+
+.token__ball {
+  position: absolute;
+  top: 14px;
+  right: -10px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid #1a0e05;
+  background: var(--accent);
+}
+
+.sprite {
+  position: relative;
+  display: block;
+}
+
+.sprite__px {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* ----- 상황 ----- */
+.situation {
+  padding: 12px 16px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+}
+
+.situation__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.situation__who {
+  display: inline-block;
+  min-width: 40px;
+  margin-right: 6px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.situation__now { margin: 0; font-size: 15px; font-weight: 700; }
+
+.tone--good { color: #ffb27a; }
+.tone--bad { color: #ff8f8f; }
+.tone--miss { color: #c4cbd8; }
+.tone--end { color: var(--rarity-legendary); }
+.side--away.tone--good { color: #ff8f8f; }
+
+/* ----- 행동 버튼 ----- */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.actions__row {
+  display: grid;
+  gap: 10px;
+}
+
+.actions__row--main { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.actions__row--pass { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.action {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 84px;
+  padding: 8px 12px;
+  border: 2px solid #3a4256;
+  background: var(--surface);
+  box-shadow: 3px 3px 0 #000;
+  color: var(--text);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.action--shot:not(:disabled) { border-color: var(--accent); }
+
+.action:not(:disabled):hover,
+.action:not(:disabled):focus-visible {
+  transform: translate(-2px, -2px);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.action:disabled {
+  border-color: #1c2230;
+  background: #0f131c;
+  box-shadow: none;
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.action--pass { min-height: 64px; }
+.action__name { font-size: 14px; font-weight: 700; }
+.action__pct { font-size: 22px; font-weight: 700; line-height: 1; }
+.action__sub { font-size: 11px; opacity: 0.85; }
+.actions__note { margin: 0; color: var(--text-disabled); font-size: 12px; }
+
+/* ----- 오른쪽: 공 가진 선수, 기록 ----- */
+.handler {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 2px solid var(--accent);
+  background: var(--surface);
+}
+
+.handler__head { display: flex; align-items: center; gap: 12px; }
+
+.handler__sprite {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--accent);
+  background: #261e10;
+  overflow: hidden;
+}
+
+.handler__names { display: flex; flex-direction: column; }
+.handler__name { font-family: var(--font-title); font-size: 18px; font-weight: 400; }
+.handler__sub { color: var(--text-muted); font-size: 12px; }
+.handler__stats { margin: 0; font-size: 13px; }
+.handler__soon { margin: 0; color: var(--text-disabled); font-size: 11px; }
+
+.match-log {
+  padding: 14px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+}
+
+.match-log__title { margin: 0 0 8px; font-size: 13px; }
+
+.match-log__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.match-log__item {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #1c2230;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.match-log__time {
+  flex: 0 0 64px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.leave-confirm p { margin: 0 0 8px; }
+
+/* ----- 결과 ----- */
+.result {
+  width: min(480px, 100%);
+  padding: 28px;
+  border: 3px solid var(--line);
+  background: var(--surface);
+  box-shadow: 6px 6px 0 #000;
+  text-align: center;
+}
+
+.result--win { border-color: var(--accent); }
+.result__kicker { margin: 0; color: var(--text-muted); font-size: 13px; }
+.result--win .result__kicker { color: var(--accent); }
+.result__title { margin: 4px 0; font-family: var(--font-title); font-size: 36px; font-weight: 400; }
+.result__score { margin: 0; font-size: 40px; font-weight: 700; }
+.result__teams { margin: 4px 0 12px; color: var(--text-muted); font-size: 13px; }
+
+.result__lines {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.result__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.result__again { width: 100%; }
+
+@media (max-width: 900px) {
+  .match__body { flex-direction: column; }
+  .match__side { flex-basis: auto; }
+}
+
+@media (max-width: 720px) {
+  .match-select__body { padding: 16px 16px 40px; }
+  .scoreboard { grid-template-columns: 1fr 1fr; padding: 10px 16px; }
+  .scoreboard__center { grid-column: 1 / -1; grid-row: 1; flex-direction: row; justify-content: center; gap: 10px; }
+  .scoreboard__clock { font-size: 20px; }
+  .scoreboard__score { font-size: 32px; }
+  .scoreboard__team--away { flex-direction: row-reverse; }
+  .match__body { padding: 12px 16px 24px; }
+  .actions__row--main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .actions__row--pass { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .court { aspect-ratio: 880 / 400; }
+  .token { transform: translateX(-50%) scale(0.8); transform-origin: top center; }
+}
+
+/* ----- 확률 근거 (v0.8) ----- */
+.breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 2px solid var(--accent);
+  background: var(--surface);
+}
+
+.breakdown__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.breakdown__title { font-size: 13px; font-weight: 700; }
+.breakdown__hint { color: var(--text-muted); font-size: 11px; }
+
+.breakdown__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.chip-b {
+  padding: 4px 10px;
+  background: #1c2230;
+}
+
+.chip-b.is-plus { background: #2a1a0c; color: #ffb27a; }
+.chip-b.is-minus { background: #1a2030; color: #8fb4ff; }
+.chip-b--limit { background: #2a1118; color: #ff8fa3; }
+
+.breakdown__total { color: var(--text-muted); }
+
+.breakdown__result {
+  margin-left: auto;
+  font-size: 20px;
+  color: var(--accent);
+}
+
+.dice {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+/* ----- 상대 AI (v0.9) ----- */
+.ai-reason {
+  margin-left: 6px;
+  color: #8fb4ff;
+  font-size: 11px;
+}
+
+.opponent__ai { margin: 0; color: #8fb4ff; font-size: 12px; }
+.actions__assist { align-self: flex-end; }

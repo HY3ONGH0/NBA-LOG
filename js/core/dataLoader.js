@@ -1,6 +1,7 @@
 // =========================================
 // dataLoader.js : data 폴더의 JSON 파일을 불러온다.
 // =========================================
+import { getPackPool } from '../engine/packs.js';
 
 // 불러올 파일 목록. 새 데이터 파일이 생기면 여기에 추가한다.
 const DATA_FILES = {
@@ -9,7 +10,10 @@ const DATA_FILES = {
   cards: 'data/cards.json',
   skills: 'data/skills.json',
   franchises: 'data/franchises.json',
-  packs: 'data/packs.json'
+  packs: 'data/packs.json',
+  growth: 'data/growth.json',
+  teams: 'data/teams.json',
+  match: 'data/match.json'
 };
 
 /**
@@ -52,6 +56,7 @@ export async function loadGameData() {
 
   validateCards(data);
   validatePacks(data);
+  validateTeams(data);
   return data;
 }
 
@@ -61,6 +66,10 @@ export async function loadGameData() {
  */
 function validateCards(data) {
   const statKeys = Object.values(data.config.statGroups).flat();
+  data.statKeys = statKeys;
+  if (data.growth.breakthroughCosts.length < data.growth.maxBreakthrough) {
+    throw new Error(`growth.json의 breakthroughCosts가 ${data.growth.maxBreakthrough}개 있어야 합니다.`);
+  }
   for (const card of data.cards) {
     const where = `cards.json의 ${card.cardId}`;
     if (!data.playersById[card.playerId]) {
@@ -85,17 +94,38 @@ function validateCards(data) {
   }
 }
 
-/** 팩 확률 합이 100인지, 시작 카드가 실제로 있는지 검사한다. */
+/**
+ * 팩 확률 합이 100인지, 확률이 있는 희귀도의 카드가 팩에 실제로 있는지,
+ * 시작 카드가 실제로 있는지 검사한다. (화면에 보이는 확률 = 실제 확률이 되도록)
+ */
 function validatePacks(data) {
   for (const pack of data.packs) {
     const total = Object.values(pack.rates).reduce((sum, rate) => sum + rate, 0);
     if (Math.abs(total - 100) > 0.001) {
       throw new Error(`packs.json의 ${pack.packId} 확률 합이 ${total}입니다. 100이 되어야 합니다.`);
     }
+    const pool = getPackPool(pack, data.cards);
+    for (const [rarity, rate] of Object.entries(pack.rates)) {
+      if (rate > 0 && !pool.some((card) => card.rarity === rarity)) {
+        throw new Error(`packs.json의 ${pack.packId}에 ${rarity} 확률(${rate}%)이 있지만 나올 수 있는 ${rarity} 카드가 없습니다.`);
+      }
+    }
   }
   for (const cardId of data.config.economy.starterCards) {
     if (!data.cardsById[cardId]) {
       throw new Error(`config.json의 시작 카드(${cardId})가 cards.json에 없습니다.`);
+    }
+  }
+}
+
+/** 상대 팀의 카드가 모두 있는지, 다섯 포지션이 다 채워졌는지 검사한다. */
+function validateTeams(data) {
+  for (const team of data.teams) {
+    for (const position of data.config.positions) {
+      const entry = team.roster[position];
+      if (!entry || !data.cardsById[entry.cardId]) {
+        throw new Error(`teams.json의 ${team.teamId} 팀 ${position} 카드(${entry?.cardId})가 없습니다.`);
+      }
     }
   }
 }

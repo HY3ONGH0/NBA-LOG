@@ -25,7 +25,7 @@ export function canBuyPack(pack, coin) {
  */
 export function rollPack(pack, cards, seed, openIndex) {
   const rng = createRng(hashSeed(seed, 'pack', pack.packId, openIndex));
-  const byRarity = groupByRarity(cards);
+  const byRarity = groupByRarity(getPackPool(pack, cards));
   const rates = {};
   for (const [rarity, rate] of Object.entries(pack.rates)) {
     if (rate > 0 && byRarity[rarity]?.length) rates[rarity] = rate;
@@ -68,7 +68,7 @@ export function applyPackCards(collection, cardIds, data, createCardEntry) {
  * @returns {{ rarity:string, rate:number, cardCount:number, perCard:number }[]}
  */
 export function describeRates(pack, cards, rarities) {
-  const byRarity = groupByRarity(cards);
+  const byRarity = groupByRarity(getPackPool(pack, cards));
   return rarities
     .filter((rarity) => pack.rates[rarity] > 0)
     .map((rarity) => {
@@ -76,6 +76,24 @@ export function describeRates(pack, cards, rarities) {
       const rate = pack.rates[rarity];
       return { rarity, rate, cardCount, perCard: cardCount ? rate / cardCount : 0 };
     });
+}
+
+/**
+ * 이 팩에서 나올 수 있는 카드 목록. (v0.6 시즌 팩)
+ * cardFilter.fromYear ~ toYear: 시즌 시작 연도로 고른다. 예: 2015-16 → 2015
+ */
+export function getPackPool(pack, cards) {
+  const filter = pack.cardFilter;
+  if (!filter) return cards;
+  return cards.filter((card) => {
+    const year = getSeasonStartYear(card.season);
+    return year >= filter.fromYear && year <= filter.toYear;
+  });
+}
+
+/** '2015-16' → 2015 */
+export function getSeasonStartYear(season) {
+  return Number(String(season).slice(0, 4));
 }
 
 function groupByRarity(cards) {

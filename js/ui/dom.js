@@ -34,3 +34,10 @@ export function withObjectParticle(word) {
   if (code < 0 || code > 11171) return `${word}을(를)`;
   return word + (code % 28 ? '을' : '를');
 }
+
+/** 받침이 있으면 '이', 없으면 '가'를 붙인다. 예: '루카 돈치치' → '루카 돈치치가' */
+export function withSubjectParticle(word) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  if (code < 0 || code > 11171) return `${word}이(가)`;
+  return word + (code % 28 ? '이' : '가');
+}

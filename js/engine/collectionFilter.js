@@ -9,7 +9,7 @@ export const SORT_OPTIONS = [
   { id: 'rarityDesc', label: '희귀도 높은 순' },
   { id: 'costDesc', label: '코스트 높은 순' },
   { id: 'costAsc', label: '코스트 낮은 순' },
-  { id: 'nameAsc', label: '이름 순 (가나다)' },
+  { id: 'nameAsc', label: '이름 순 (같은 선수는 시즌 순)' },
   { id: 'seasonDesc', label: '시즌 최신 순' }
 ];
 
@@ -69,7 +69,7 @@ export function sortCards(cards, data, sortId) {
     rarityDesc: (a, b) => info.get(b.cardId).rarity - info.get(a.cardId).rarity || byOvr(a, b) || byName(a, b),
     costDesc: (a, b) => b.cost - a.cost || byOvr(a, b) || byName(a, b),
     costAsc: (a, b) => a.cost - b.cost || byOvr(a, b) || byName(a, b),
-    nameAsc: (a, b) => byName(a, b),
+    nameAsc: (a, b) => byName(a, b) || info.get(a.cardId).season - info.get(b.cardId).season,
     seasonDesc: (a, b) => info.get(b.cardId).season - info.get(a.cardId).season || byName(a, b)
   }[sortId] || ((a, b) => byOvr(a, b) || byName(a, b));
 

@@ -20,6 +20,7 @@
 //   afterPass · afterDrive · fastBreak · fastPass(속공 중 받은 패스) · zones(서 있는 자리) ·
 //   clutch(클러치 타임) · finalPossessions(경기 마지막 n번의 공격)
 // 값 조정: perAction(이번 공격에서 행동할수록 +), clutchScale(클러치면 x배)
+// 카드 희귀도에 따라 같은 스킬도 세기가 다르다: data/match.json의 skillScale (예: Common x0.6 · Legendary x1)
 //
 // 액티브 스킬: type 'active', uses(경기당 횟수), side('offense' 공격 때 · 'defense' 상대 공격이 시작될 때),
 //   withBall(공을 잡았을 때만), activate(쓰는 순간: open 자신 오픈 +n, starOpen 상대 에이스 오픈 +n)
@@ -76,10 +77,15 @@ function conditionMet(when, match, rules, slot) {
   return true;
 }
 
-function valueOf(effect, match, rules) {
+/** 카드 희귀도에 따른 스킬 세기 배수 */
+export function skillScaleOf(member, rules) {
+  return rules.skillScale?.[member?.card?.rarity] ?? 1;
+}
+
+function valueOf(effect, match, rules, member) {
   let value = effect.value + (effect.perAction ?? 0) * match.actionsUsed;
   if (effect.clutchScale && isClutch(match, rules)) value *= effect.clutchScale;
-  return value;
+  return Math.round(value * skillScaleOf(member, rules) * 10) / 10;
 }
 
 function noteOf(effect, match, rules) {
@@ -109,15 +115,16 @@ export function skillModifiers(match, rules, id, isPlay = false) {
   };
 
   // 1) 공 가진 선수의 스킬
-  for (const { skill, effect } of liveEffects(match, rules, side, match.ball, 'prob')) {
+  for (const { skill, effect, member } of liveEffects(match, rules, side, match.ball, 'prob')) {
     if (matchesAction(effect, id, isPlay) && conditionMet(effect.when, match, rules, match.ball)) {
-      add(valueOf(effect, match, rules), `✦ ${skill.name}${noteOf(effect, match, rules)}`, skill);
+      add(valueOf(effect, match, rules, member), `✦ ${skill.name}${noteOf(effect, match, rules)}`, skill);
     }
   }
   if (!isPlay && SHOTS.includes(id) && openOf(match, match.ball) < 0) {
     const tight = openInfo(match, rules, match.ball).shot ?? 0;
-    for (const { skill, effect } of liveEffects(match, rules, side, match.ball, 'tightResist')) {
-      if (matchesAction(effect, id)) add(Math.round(-tight * effect.value * 10) / 10, `✦ ${skill.name} (타이트 버팀)`, skill);
+    for (const { skill, effect, member } of liveEffects(match, rules, side, match.ball, 'tightResist')) {
+      const share = Math.min(1, effect.value * skillScaleOf(member, rules));
+      if (matchesAction(effect, id)) add(Math.round(-tight * share * 10) / 10, `✦ ${skill.name} (타이트 버팀)`, skill);
     }
   }
 
@@ -125,7 +132,7 @@ export function skillModifiers(match, rules, id, isPlay = false) {
   if (!isPlay && match.lastPasser && team.roster[match.lastPasser]) {
     for (const { skill, effect, member } of liveEffects(match, rules, side, match.lastPasser, 'assist')) {
       if (matchesAction(effect, id) && conditionMet(effect.when, match, rules, match.lastPasser)) {
-        add(valueOf(effect, match, rules), `✦ ${member.player.nameKo}의 ${skill.name}${noteOf(effect, match, rules)}`, skill);
+        add(valueOf(effect, match, rules, member), `✦ ${member.player.nameKo}의 ${skill.name}${noteOf(effect, match, rules)}`, skill);
       }
     }
   }
@@ -135,7 +142,7 @@ export function skillModifiers(match, rules, id, isPlay = false) {
     if (slot === match.ball) continue;
     for (const { skill, effect, member } of liveEffects(match, rules, side, slot, 'team')) {
       if (matchesAction(effect, id, isPlay) && conditionMet(effect.when, match, rules, slot)) {
-        add(valueOf(effect, match, rules), `✦ ${member.player.nameKo}의 ${skill.name}${noteOf(effect, match, rules)}`, skill);
+        add(valueOf(effect, match, rules, member), `✦ ${member.player.nameKo}의 ${skill.name}${noteOf(effect, match, rules)}`, skill);
       }
     }
   }
@@ -152,7 +159,7 @@ export function skillModifiers(match, rules, id, isPlay = false) {
     for (const { skill, effect, member } of liveEffects(match, rules, defSide, slot, 'defense')) {
       if (effect.scope === 'star' && match.ball !== star) continue;
       if (matchesAction(effect, id, isPlay) && conditionMet(effect.when, match, rules, slot)) {
-        add(valueOf(effect, match, rules), `상대 ✦ ${member.player.nameKo}의 ${skill.name}${effect.scope === 'star' ? ' (에이스 전담)' : ''}`, skill);
+        add(valueOf(effect, match, rules, member), `상대 ✦ ${member.player.nameKo}의 ${skill.name}${effect.scope === 'star' ? ' (에이스 전담)' : ''}`, skill);
       }
     }
   }
@@ -169,14 +176,14 @@ export function blockSkills(match, rules, actionId) {
   if (!rules.skills) return result;
   const defSide = other(match.offense);
   for (const slot of Object.keys(match.teams[defSide].roster)) {
-    for (const { skill, effect } of liveEffects(match, rules, defSide, slot, 'block')) {
+    for (const { skill, effect, member } of liveEffects(match, rules, defSide, slot, 'block')) {
       if (!matchesAction(effect, actionId) || !conditionMet(effect.when, match, rules, slot)) continue;
       const prev = result.bonus[slot];
-      result.bonus[slot] = { value: (prev?.value ?? 0) + effect.value, skill: skill.name };
+      result.bonus[slot] = { value: (prev?.value ?? 0) + valueOf(effect, match, rules, member), skill: skill.name };
     }
   }
-  for (const { effect } of liveEffects(match, rules, match.offense, match.ball, 'blockResist')) {
-    if (matchesAction(effect, actionId)) result.resist += effect.value;
+  for (const { effect, member } of liveEffects(match, rules, match.offense, match.ball, 'blockResist')) {
+    if (matchesAction(effect, actionId)) result.resist += valueOf(effect, match, rules, member);
   }
   return result;
 }
@@ -189,8 +196,8 @@ export function reboundSkills(match, rules, side) {
   const result = { chance: 0, weights: {}, names: [] };
   if (!rules.skills) return result;
   for (const slot of Object.keys(match.teams[side].roster)) {
-    for (const { skill, effect } of liveEffects(match, rules, side, slot, 'rebound')) {
-      result.chance += effect.value;
+    for (const { skill, effect, member } of liveEffects(match, rules, side, slot, 'rebound')) {
+      result.chance += valueOf(effect, match, rules, member);
       result.weights[slot] = (result.weights[slot] ?? 1) * (effect.weight ?? 1);
       result.names.push(skill.name);
     }
@@ -203,8 +210,8 @@ export function finishSkills(match, rules, slot) {
   const result = { andOne: 0, freeThrow: 0, names: [] };
   if (!rules.skills) return result;
   for (const type of ['andOne', 'freeThrow']) {
-    for (const { skill, effect } of liveEffects(match, rules, match.offense, slot, type)) {
-      result[type] += effect.value;
+    for (const { skill, effect, member } of liveEffects(match, rules, match.offense, slot, type)) {
+      result[type] += valueOf(effect, match, rules, member);
       result.names.push(skill.name);
     }
   }
@@ -216,7 +223,7 @@ export function stopSurge(match, rules, side) {
   if (!rules.skills) return null;
   for (const slot of Object.keys(match.teams[side].roster)) {
     const [found] = liveEffects(match, rules, side, slot, 'stop');
-    if (found) return { side, slot, name: found.member.player.nameKo, skill: found.skill.name, value: found.effect.value };
+    if (found) return { side, slot, name: found.member.player.nameKo, skill: found.skill.name, value: valueOf(found.effect, match, rules, found.member) };
   }
   return null;
 }

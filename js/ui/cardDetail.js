@@ -200,7 +200,8 @@ function createSkills(card, data) {
     return el('li', { className: 'skill' }, [
       el('p', { className: 'skill__name' }, [
         skill.name,
-        el('span', { className: `skill__type${active ? ' skill__type--active' : ''}`, text: active ? `액티브 · 경기당 ${skill.uses}번` : '패시브' })
+        el('span', { className: `skill__type${active ? ' skill__type--active' : ''}`, text: active ? `액티브 · 경기당 ${skill.uses}번` : '패시브' }),
+        el('span', { className: 'skill__type', text: `세기 x${data.match.skillScale?.[card.rarity] ?? 1} (${card.rarity})`, attrs: { title: '같은 스킬도 카드 희귀도가 높을수록 효과가 커요' } })
       ]),
       el('p', { className: 'skill__desc', text: skill.description }),
       skill.later ? el('p', { className: 'skill__later', text: skill.later }) : null

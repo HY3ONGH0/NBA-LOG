@@ -6,6 +6,7 @@ import { getState, getEffectiveCard, startMatch } from '../core/state.js';
 import { validateLineup } from '../engine/lineupRules.js';
 import { getTeamOvr, getCardOvr } from '../engine/ovr.js';
 import { buildMyTeam, buildOpponentTeam } from '../engine/teamBuilder.js';
+import { findSynergies } from '../engine/synergy.js';
 
 /**
  * @param {{ goTo: (screen: string) => void }} ctx
@@ -50,6 +51,7 @@ export function renderMatchSelect({ goTo }) {
           el('p', { className: 'opponent__ai', text: `AI 성향: ${data.match.ai.styles[teamDef.style]?.label ?? teamDef.style} · AI 실력 ${Math.round((data.match.ai.skillByDifficulty[teamDef.difficulty] ?? 0.5) * 100)}%` }),
           createTeamRecord(teamDef, data),
           el('p', { className: 'opponent__roster', text: data.config.positions.map((p) => `${p} ${team.roster[p].player.nameKo}`).join(' · ') }),
+          createOpponentSynergies(team, data), // v1.2
           start
         ])
       ])
@@ -86,4 +88,10 @@ function createGoLineup(goTo) {
 function averageOvr(team, data) {
   const values = Object.values(team.roster).map((m) => getCardOvr(m.card, m.player, data.config));
   return Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+}
+
+/** 상대 팀 시너지 · 팀 케미 (v1.2) */
+function createOpponentSynergies(team, data) {
+  const names = findSynergies(team.roster, data.synergies, data.franchisesById).map((syn) => syn.name);
+  return el('p', { className: 'opponent__synergy', text: names.length ? `⚭ ${names.join(' · ')}` : '⚭ 시너지 없음' });
 }

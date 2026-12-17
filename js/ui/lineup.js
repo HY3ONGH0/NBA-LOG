@@ -8,6 +8,7 @@ import { getTeamOvr, getSlotOvr } from '../engine/ovr.js';
 import { createCardView, describeCard } from './cardView.js';
 import { openCardDetail } from './cardDetail.js';
 import { createCandidates, FIT_TEXT } from './lineupCandidates.js';
+import { createSynergyPanel } from './synergyPanel.js';
 
 /**
  * 팀 편성 화면을 만든다. 상태가 바뀌면 화면 안쪽만 다시 그린다.
@@ -36,6 +37,7 @@ export function renderLineup({ goTo }) {
       el('div', { className: 'lineup__main' }, [
         createSummary(result, state.data),
         createSlots(state, view, redraw),
+        createSynergyPanel(state.lineup, state.data), // 시너지 · 팀 케미 (v1.2)
         createRules(state.data.config)
       ]),
       createCandidates(state, view, redraw),

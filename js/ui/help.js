@@ -58,7 +58,17 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '5. 상대 팀과 AI',
+      title: '5. 시너지 · 팀 케미',
+      lines: [
+        '팀 케미: 같은 프랜차이즈(카드에 적힌 팀) 카드가 2~5명이면 케미 Lv1~4. 멤버의 패스 · 전술이 좋아지고, 같은 팀 동료에게 패스를 받아 던지는 슛이 잘 들어가요.',
+        '시너지: 정해진 선수 조합(예: Splash Brothers = 커리 + 클레이)이나 조건(예: Twin Towers = PF · C 칸에 골밑 수비 85 이상 2명)이 맞으면 켜져요.',
+        '팀 편성 화면 아래에 켜진 시너지와 "한 명만 더 있으면 켜지는 조합"이 나오고, 후보 목록에는 넣으면 켜지는 시너지가 ⚭로 표시돼요.',
+        '경기에서는 확률 근거 패널에 청록색 ⚭ 칩으로 나오고, 상대 시너지도 내 확률을 깎을 수 있어요. 빠른 경기 화면에서 상대 팀 시너지를 미리 볼 수 있어요.',
+        '시너지 효과는 카드 희귀도와 상관없이 같아요. 여러 시너지가 겹쳐도 한 행동에 붙는 합계는 공격 +3 · 상대 수비 -2까지예요 (넘으면 칩에 "상한"). 숫자는 data/synergies.json에 있어요.'
+      ]
+    },
+    {
+      title: '6. 상대 팀과 AI',
       lines: [
         '난이도가 높을수록 상대 선수 레벨이 높고, AI가 기대 득점이 높은 행동을 더 정확하게 골라요.',
         '팀마다 성향이 달라요: 고르게 공격 · 3점슛 위주 · 골밑 위주 · 에이스 위주.',
@@ -66,7 +76,7 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '6. 보상과 성장',
+      title: '7. 보상과 성장',
       lines: [
         `이기면 난이도에 따라 ${rewards.coin['1'].win}~${rewards.coin['4'].win} Coin, 져도 ${rewards.coin['1'].loss}~${rewards.coin['4'].loss} Coin을 받아요. Shard도 함께 받아요.`,
         `팀마다 처음 이기면 첫 승 보너스 +${rewards.firstWinBonus.coin} Coin · +${rewards.firstWinBonus.shard} Shard!`,
@@ -75,7 +85,7 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '7. 카드 모으기',
+      title: '8. 카드 모으기',
       lines: [
         '팩 상점에서 Coin으로 팩을 열어 카드를 모아요. 이미 가진 카드가 나오면 Shard와 중복 카드가 쌓여요.',
         '카드 상세에서 Shard로 훈련하고, 중복 카드로 한계 돌파를 하면 카드가 HOLO → PRISM → EX로 화려해져요.',

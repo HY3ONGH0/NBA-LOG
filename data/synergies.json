@@ -1,0 +1,76 @@
+{
+  "_note": "v1.2 시너지 · 팀 케미. 효과(effects)는 skills.json과 같은 모양이고 js/engine/skills.js 해석기가 처리한다. membersOnly: 패스한 선수와 받은 선수가 모두 이 시너지 멤버일 때만. 시너지 효과는 카드 희귀도 배율(skillScale)을 받지 않는다.",
+  "cap": { "_note": "한 행동에 붙는 시너지 보정 합계의 상한 (내 팀 공격 +offense, 상대 수비 -defense). 넘으면 같은 비율로 줄인다.", "offense": 3, "defense": 2 },
+  "chemistry": {
+    "label": "팀 케미",
+    "description": "같은 프랜차이즈 카드가 함께 뛰면 손발이 맞는다. 멤버의 패스 · 전술이 좋아지고, 같은 팀 동료에게 패스를 받아 던지는 슛이 잘 들어간다.",
+    "levels": [
+      { "count": 2, "level": 1, "effects": [{ "type": "prob", "actions": ["pass"], "value": 1 }, { "type": "assist", "actions": ["shot"], "membersOnly": true, "value": 1 }] },
+      { "count": 3, "level": 2, "effects": [{ "type": "prob", "actions": ["pass"], "value": 2 }, { "type": "prob", "actions": ["play"], "value": 1 }, { "type": "assist", "actions": ["shot"], "membersOnly": true, "value": 1 }] },
+      { "count": 4, "level": 3, "effects": [{ "type": "prob", "actions": ["pass"], "value": 3 }, { "type": "prob", "actions": ["play"], "value": 2 }, { "type": "assist", "actions": ["shot"], "membersOnly": true, "value": 2 }, { "type": "prob", "actions": ["shot"], "value": 1 }] },
+      { "count": 5, "level": 4, "effects": [{ "type": "prob", "actions": ["pass"], "value": 4 }, { "type": "prob", "actions": ["play"], "value": 3 }, { "type": "assist", "actions": ["shot"], "membersOnly": true, "value": 2 }, { "type": "prob", "actions": ["shot"], "value": 1 }] }
+    ]
+  },
+  "synergies": [
+    {
+      "synergyId": "splash_brothers", "name": "Splash Brothers",
+      "description": "커리 + 클레이: 두 선수의 3점슛이 오르고, 둘 사이에 패스를 주고받은 뒤 던지는 슛이 더 잘 들어간다.",
+      "players": ["curry", "thompson"],
+      "effects": [{ "type": "prob", "actions": ["three"], "value": 3 }, { "type": "assist", "actions": ["shot"], "membersOnly": true, "value": 3 }]
+    },
+    {
+      "synergyId": "shaq_kobe", "name": "Shaq & Kobe",
+      "description": "샤킬 오닐 + 코비 브라이언트: 골밑과 미드레인지가 함께 살아나고, 둘 사이 패스 뒤 슛이 오른다.",
+      "players": ["oneal", "bryant"],
+      "effects": [{ "type": "prob", "actions": ["layup", "dunk", "mid"], "value": 2 }, { "type": "assist", "actions": ["shot"], "membersOnly": true, "value": 3 }]
+    },
+    {
+      "synergyId": "spurs_culture", "name": "Spurs Culture",
+      "description": "팀 던컨 + 카와이 레너드: 공을 나누는 농구. 두 선수의 패스 · 전술이 오르고 팀 수비가 단단해진다.",
+      "players": ["duncan", "leonard"],
+      "effects": [{ "type": "prob", "actions": ["pass", "play"], "value": 2 }, { "type": "defense", "scope": "team", "actions": ["shot"], "value": -1 }]
+    },
+    {
+      "synergyId": "dirk_luka", "name": "Dirk & Luka",
+      "description": "덕 노비츠키 + 루카 돈치치: 댈러스의 바통 터치. 두 선수의 점프슛(3점 · 미드)이 오른다.",
+      "players": ["nowitzki", "doncic"],
+      "effects": [{ "type": "prob", "actions": ["three", "mid"], "value": 2 }, { "type": "assist", "actions": ["shot"], "membersOnly": true, "value": 2 }]
+    },
+    {
+      "synergyId": "bulls_dynasty", "name": "Bulls Dynasty",
+      "description": "마이클 조던 + 데니스 로드맨: 조던의 득점, 로드맨의 리바운드. 팀 리바운드와 두 선수의 미드레인지가 오른다.",
+      "players": ["jordan", "rodman"],
+      "effects": [{ "type": "rebound", "value": 5 }, { "type": "prob", "actions": ["mid"], "value": 2 }]
+    },
+    {
+      "synergyId": "boston_ubuntu", "name": "Boston Ubuntu",
+      "description": "케빈 가넷 + 레이 알렌: 수비로 하나 되는 팀. 팀 수비가 단단해지고 두 선수의 3점 · 미드가 오른다.",
+      "players": ["garnett", "allen"],
+      "effects": [{ "type": "defense", "scope": "team", "actions": ["shot", "drive"], "value": -1 }, { "type": "prob", "actions": ["three", "mid"], "value": 2 }]
+    },
+    {
+      "synergyId": "twin_towers", "name": "Twin Towers",
+      "description": "PF · C 칸에 INT DEF 85 이상인 선수가 2명: 상대 골밑 공격(레이업 · 덩크 · 돌파)이 어려워지고 팀 리바운드가 오른다.",
+      "condition": { "slots": ["PF", "C"], "minStat": { "INT_DEF": 85 }, "count": 2 },
+      "effects": [{ "type": "defense", "scope": "team", "actions": ["layup", "dunk", "drive"], "value": -2 }, { "type": "rebound", "value": 2 }]
+    },
+    {
+      "synergyId": "perimeter_lock", "name": "Perimeter Lock",
+      "description": "PG · SG · SF 칸에 PER DEF 85 이상인 선수가 2명: 상대 3점 · 미드레인지가 어려워진다.",
+      "condition": { "slots": ["PG", "SG", "SF"], "minStat": { "PER_DEF": 85 }, "count": 2 },
+      "effects": [{ "type": "defense", "scope": "team", "actions": ["three", "mid"], "value": -1 }]
+    },
+    {
+      "synergyId": "pace_and_space", "name": "Pace & Space",
+      "description": "3PT 80 이상인 선수가 4명 이상: 코트가 넓어져 그 선수들의 3점슛이 오른다.",
+      "condition": { "minStat": { "THREE": 80 }, "count": 4 },
+      "effects": [{ "type": "prob", "actions": ["three"], "value": 2 }]
+    },
+    {
+      "synergyId": "two_playmakers", "name": "Two Playmakers",
+      "description": "PASS 90 이상인 선수가 2명: 두 선수의 패스 · 전술이 오르고, 둘이 패스해 준 슛도 조금 오른다.",
+      "condition": { "minStat": { "PASS": 90 }, "count": 2 },
+      "effects": [{ "type": "prob", "actions": ["pass", "play"], "value": 2 }, { "type": "assist", "actions": ["shot"], "value": 1 }]
+    }
+  ]
+}

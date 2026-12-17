@@ -93,3 +93,81 @@
   .action--skill { flex: 1 1 160px; min-height: 34px; flex-direction: row; align-items: center; justify-content: space-between; padding-top: 4px; padding-bottom: 4px; }
   .action--skill .action__sub { display: none; }
 }
+
+/* =========================================
+   시너지 · 팀 케미 (v1.2) — 청록색 ⚭
+   ========================================= */
+.chip-b.chip-b--synergy { background: #0e2a2a; color: #5fe3d0; }
+.chip-b.chip-b--synergy.is-minus { background: #10262e; color: #7fd8ff; }
+.fx-float--synergy { color: #8ff5e5; font-family: var(--font-body); font-size: 15px; font-weight: 800; white-space: nowrap; text-shadow: 0 0 8px #0fb5a0, 1px 1px 0 #000; }
+.skill-tag--synergy { border-color: #1f6f66; background: #0d2222; color: #5fe3d0; }
+
+/* 라인업 화면: 시너지 한두 줄 */
+.synergy-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 2px solid #1f6f66;
+  background: #0b1a1c;
+}
+
+.synergy-panel__title { color: #5fe3d0; font-size: 13px; font-weight: 700; }
+.synergy-panel__empty { color: var(--text-muted); font-size: 12px; }
+.synergy-panel__hint { flex-basis: 100%; margin: 0; overflow: hidden; color: #9fb7b4; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+
+.synergy-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; padding: 0; list-style: none; }
+
+.synergy-chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 8px;
+  border: 1px solid #1f6f66;
+  background: #102526;
+  color: #8ff5e5;
+  font-size: 12px;
+}
+
+.synergy-chip__effect { color: var(--text-muted); font-size: 11px; }
+.synergy-chip--chemistry { border-color: #8a6d1f; color: #ffd77a; }
+
+/* 카드 상세의 시너지 목록 */
+.synergy-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.synergy-item {
+  display: grid;
+  gap: 1px;
+  padding: 5px 8px;
+  border-left: 3px solid #5fe3d0;
+  background: #102526;
+  font-size: 12px;
+}
+
+.synergy-item__name { color: #8ff5e5; font-size: 13px; }
+.synergy-item__members { color: var(--text); }
+.synergy-item__effect { color: var(--text-muted); }
+.synergy-item--chemistry { border-left-color: #ffc94d; }
+.synergy-item--chemistry .synergy-item__name { color: #ffd77a; }
+.synergy-item--near { border-left-style: dashed; border-left-color: #3b5a5a; opacity: 0.75; }
+.synergy-item--near .synergy-item__name { color: #9fb7b4; }
+
+/* 후보 목록: 넣으면 켜지는 시너지 */
+.candidate__synergy { color: #5fe3d0; font-size: 11px; font-weight: 700; }
+
+/* 빠른 경기: 상대 시너지 */
+.opponent__synergy { margin: 4px 0 0; color: #5fe3d0; font-size: 12px; }
+
+/* 세로 화면: 시너지 칸이 들어간 만큼 후보 목록 높이를 줄여 한 화면에 맞춘다 (목록은 안에서 스크롤) */
+@media (min-width: 721px) and (max-aspect-ratio: 5/4) {
+  .lineup .candidate-list { max-height: 350px; }
+}

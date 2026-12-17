@@ -7,6 +7,7 @@ import { createCardView } from './cardView.js';
 import { getCardOvr, getSlotOvr } from '../engine/ovr.js';
 import { getState, getEffectiveCard } from '../core/state.js';
 import { createGrowthPanel } from './growthPanel.js';
+import { createCardSynergies } from './synergyPanel.js';
 
 const FIT_TEXT = { main: '주', sub: '부', other: '그 외' };
 
@@ -51,6 +52,8 @@ export function openCardDetail(cardId, data, onChange) {
         createStatGroups(card, data.config),
         el('h3', { className: 'card-detail__h', text: '스킬' }),
         createSkills(card, data),
+        el('h3', { className: 'card-detail__h', text: '시너지 · 팀 케미' }),
+        createCardSynergies(card, data),
         createOtherSeasons(card, data, (otherId) => {
           close();
           openCardDetail(otherId, data, onChange);

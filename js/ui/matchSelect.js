@@ -2,12 +2,10 @@
 // matchSelect.js : 빠른 경기 — 상대 팀 고르기 (v0.7)
 // =========================================
 import { el } from './dom.js';
-import { getState, getEffectiveCard, setMatch } from '../core/state.js';
+import { getState, getEffectiveCard, startMatch } from '../core/state.js';
 import { validateLineup } from '../engine/lineupRules.js';
 import { getTeamOvr, getCardOvr } from '../engine/ovr.js';
 import { buildMyTeam, buildOpponentTeam } from '../engine/teamBuilder.js';
-import { createMatch } from '../engine/match.js';
-import { createSeed } from '../core/rng.js';
 
 /**
  * @param {{ goTo: (screen: string) => void }} ctx
@@ -39,7 +37,7 @@ export function renderMatchSelect({ goTo }) {
     }, ['경기 시작', el('span', { className: 'menu-button__tag', text: result.canConfirm ? '▶' : '라인업 확인 필요' })]);
     start.addEventListener('click', () => {
       const home = buildMyTeam(lineup, getEffectiveCard, data, data.match);
-      setMatch(createMatch({ home, away: team }, data.match, createSeed()), teamDef.teamId);
+      startMatch(home, team, teamDef.teamId);
       goTo('match');
     });
     return el('li', {}, [
@@ -50,6 +48,7 @@ export function renderMatchSelect({ goTo }) {
           el('h2', { className: 'opponent__name pixel', text: teamDef.name }),
           el('p', { className: 'opponent__sub', text: `${teamDef.nameKo} · 팀 OVR ${ovr}` }),
           el('p', { className: 'opponent__ai', text: `AI 성향: ${data.match.ai.styles[teamDef.style]?.label ?? teamDef.style} · AI 실력 ${Math.round((data.match.ai.skillByDifficulty[teamDef.difficulty] ?? 0.5) * 100)}%` }),
+          createTeamRecord(teamDef, data),
           el('p', { className: 'opponent__roster', text: data.config.positions.map((p) => `${p} ${team.roster[p].player.nameKo}`).join(' · ') }),
           start
         ])
@@ -64,6 +63,17 @@ export function renderMatchSelect({ goTo }) {
       el('p', { className: 'lineup__hint', text: '상대 팀을 고르면 바로 경기가 시작돼요. 팀 이름은 모두 가상의 팀이에요.' })
     ]),
     el('div', { className: 'match-select__body' }, [lineupBox, list])
+  ]);
+}
+
+/** 이 팀 상대 전적과 보상 안내 (v1.0) */
+function createTeamRecord(teamDef, data) {
+  const record = getState().save.records.byTeam[teamDef.teamId] ?? { wins: 0, losses: 0 };
+  const coin = data.rewards.coin[String(teamDef.difficulty)];
+  const bonus = record.wins > 0 ? '' : ` · 첫 승 보너스 +${data.rewards.firstWinBonus.coin} Coin`;
+  return el('p', { className: 'opponent__record' }, [
+    el('span', { text: `상대 전적 ${record.wins}승 ${record.losses}패` }),
+    el('span', { className: 'opponent__reward', text: `승리 ${coin.win} · 패배 ${coin.loss} Coin${bonus}` })
   ]);
 }
 

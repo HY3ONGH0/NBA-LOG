@@ -7,6 +7,8 @@ import {
   addExp, canTrain, canBreakthrough, applyBreakthrough, getBreakthroughCost, canAwaken,
   getGrownStats, getEvolutionStage, getLevelCap, getExpToNext, isPotentialOpen, getPotentialStats
 } from '../engine/growth.js';
+import { createMatch } from '../engine/match.js';
+import { getMatchSeed, getMvp, computeRewards, addRecord, applyExpGains } from '../engine/rewards.js';
 
 const state = {
   data: null,            // dataLoader가 불러온 데이터
@@ -15,6 +17,8 @@ const state = {
   notice: null,          // 시작할 때 알려 줄 문장 (저장 데이터 문제 등)
   match: null,           // 진행 중인 경기 (v0.7~, 저장하지 않음)
   matchOpponent: null,   // 고른 상대 팀 id
+  matchPractice: false,  // 같은 시드로 다시 하는 연습 경기 (보상 없음, v1.0)
+  matchReward: null,     // 끝난 경기의 보상 결과 (두 번 받지 않도록, v1.0)
   /** 지금 라인업 { PG: cardId|null, ... } */
   get lineup() {
     return this.save.lineup;
@@ -190,4 +194,76 @@ export function resetAllData() {
 export function setMatch(match, opponentId = state.matchOpponent) {
   state.match = match;
   state.matchOpponent = opponentId;
+  if (!match) {
+    state.matchPractice = false;
+    state.matchReward = null;
+  }
+}
+
+/**
+ * 정식 경기를 시작한다. (v1.0)
+ * 시드는 저장 시드 + 시작한 경기 수로 정하고, 시작하자마자 시작 수를 저장한다.
+ */
+export function startMatch(home, away, opponentId) {
+  const { records } = state.save;
+  const seed = getMatchSeed(state.save.seed, records.started);
+  commit({ ...state.save, records: { ...records, started: records.started + 1 } });
+  setMatch(createMatch({ home, away }, state.data.match, seed), opponentId);
+  state.matchPractice = false;
+  state.matchReward = null;
+}
+
+/** 같은 시드로 다시: 연습 경기라 전적 · 보상이 없다. (v0.8, v1.0) */
+export function startPracticeMatch(teams, seed) {
+  setMatch(createMatch(teams, state.data.match, seed));
+  state.matchPractice = true;
+  state.matchReward = null;
+}
+
+/**
+ * 끝난 경기를 정리한다: 전적 · Coin · Shard · 카드 경험치. (v1.0)
+ * 여러 번 불러도 한 번만 받는다.
+ * @returns {{ practice:boolean, won:boolean, mvp:object, coin?, shard?, firstWin?, exp? }}
+ */
+export function finishMatch() {
+  const { match, data } = state;
+  if (!match?.finished) return null;
+  if (state.matchReward) return state.matchReward;
+
+  const won = match.score.home > match.score.away;
+  const mvp = getMvp(match.box.home, data.rewards.mvpWeights);
+  if (state.matchPractice) {
+    state.matchReward = { practice: true, won, mvp };
+    return state.matchReward;
+  }
+
+  const teamId = state.matchOpponent;
+  const records = state.save.records;
+  const firstWin = won && !(records.byTeam[teamId]?.wins > 0);
+  const slots = Object.keys(match.teams.home.roster);
+  const reward = computeRewards({ won, difficulty: match.teams.away.difficulty, firstWin, slots, mvpSlot: mvp.slot }, data.rewards);
+  const gains = slots.map((slot) => ({ slot, cardId: match.teams.home.roster[slot].card.cardId, amount: reward.exp[slot] }));
+  const { collection } = state.save;
+  const applied = applyExpGains(collection.cards, gains, data.growth);
+
+  commit({
+    ...state.save,
+    records: addRecord(records, teamId, won),
+    collection: {
+      ...collection,
+      cards: applied.cards,
+      coin: collection.coin + reward.coin,
+      shard: collection.shard + reward.shard
+    }
+  });
+  state.matchReward = {
+    practice: false,
+    won,
+    mvp,
+    coin: reward.coin,
+    shard: reward.shard,
+    firstWin,
+    exp: applied.results.map((result) => ({ ...result, slot: gains.find((g) => g.cardId === result.cardId).slot }))
+  };
+  return state.matchReward;
 }

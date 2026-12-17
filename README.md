@@ -20,6 +20,7 @@ ES Modules와 JSON 불러오기 때문에 `index.html`을 더블클릭하면 실
 | v0.1 | 메인 메뉴 | 완료 |
 | v0.2 | 팀 편성 화면, 코스트, 화면 이동 | 완료 |
 | v0.3 | 선수 카드 UI, 카드 상세, 대표 선수 20명, OVR 계산 | 완료 |
+| v0.4 | 컬렉션 화면 (검색, 포지션 · 희귀도 필터, 정렬) | 완료 |
 
 ## 폴더 구조 (현재)
 
@@ -43,12 +44,14 @@ NBA-LOG/
     │   └── state.js      현재 게임 상태
     ├── engine/           계산 로직 (DOM 접근 없음)
     │   ├── lineupRules.js 코스트 · 중복 · 포지션 적합도 검사
+    │   ├── collectionFilter.js 컬렉션 검색 · 필터 · 정렬
     │   └── ovr.js        OVR 계산 (포지션별 가중치 + 포지션 보정)
     └── ui/               화면 그리기
         ├── dom.js        요소 만들기 도우미
         ├── mainMenu.js   메인 메뉴
         ├── lineup.js     팀 편성
         ├── lineupCandidates.js 팀 편성 후보 목록
+        ├── collection.js 컬렉션
         ├── cardView.js   카드 한 장 그리기
         └── cardDetail.js 카드 상세 창
 ```

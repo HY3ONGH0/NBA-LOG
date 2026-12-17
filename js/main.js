@@ -6,14 +6,16 @@ import { initState } from './core/state.js';
 import { el } from './ui/dom.js';
 import { renderMainMenu } from './ui/mainMenu.js';
 import { renderLineup } from './ui/lineup.js';
+import { renderCollection } from './ui/collection.js';
 
 // 현재 게임 버전 (화면 왼쪽 위에 표시)
-const GAME_VERSION = 'v0.3';
+const GAME_VERSION = 'v0.4';
 
 // 화면 이름 → 화면을 만드는 함수. 새 화면을 만들면 여기에 한 줄 추가한다.
 const SCREENS = {
   mainMenu: renderMainMenu,
-  lineup: renderLineup
+  lineup: renderLineup,
+  collection: renderCollection
 };
 
 const app = document.getElementById('app');

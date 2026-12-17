@@ -8,7 +8,7 @@ import { el } from './dom.js';
 const MENU_ITEMS = [
   { label: '런 시작', readyIn: 'v2.0' },
   { label: '팀 편성', screen: 'lineup' },
-  { label: '컬렉션', readyIn: 'v0.4' },
+  { label: '컬렉션', screen: 'collection' },
   { label: '팩 상점', readyIn: 'v0.5' },
   { label: '설정', readyIn: 'v0.5' }
 ];

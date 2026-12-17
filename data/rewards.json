@@ -1,0 +1,17 @@
+{
+  "coin": {
+    "1": { "win": 120, "loss": 40 },
+    "2": { "win": 180, "loss": 60 },
+    "3": { "win": 260, "loss": 80 },
+    "4": { "win": 360, "loss": 110 }
+  },
+  "shard": {
+    "1": { "win": 5, "loss": 0 },
+    "2": { "win": 8, "loss": 2 },
+    "3": { "win": 12, "loss": 3 },
+    "4": { "win": 16, "loss": 4 }
+  },
+  "firstWinBonus": { "coin": 200, "shard": 20 },
+  "exp": { "win": 80, "loss": 40, "mvpBonus": 40 },
+  "mvpWeights": { "pts": 1, "ast": 1.5, "reb": 1.2, "tov": -1.5, "miss": -0.5 }
+}

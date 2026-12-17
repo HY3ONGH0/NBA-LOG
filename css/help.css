@@ -1,0 +1,143 @@
+/* =========================================
+   help.css : 게임 방법 화면 · 경기 보상 · 기록표 (v1.0)
+   ========================================= */
+
+/* ---------- 게임 방법 ---------- */
+.help__body {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  max-width: 1200px;
+  padding: 24px 48px 48px;
+}
+
+.help__section {
+  padding: 18px 20px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+}
+
+.help__title {
+  margin: 0 0 10px;
+  color: var(--accent);
+  font-size: 17px;
+}
+
+.help__lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ---------- 메인 메뉴 전적 ---------- */
+.main-menu__record {
+  margin: 12px 0 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.main-menu__record strong { color: var(--text); }
+
+/* ---------- 상대 고르기 전적 ---------- */
+.opponent__record {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.opponent__reward { color: #ffd46b; }
+
+/* ---------- 경기 결과 ---------- */
+.result { width: min(620px, 100%); }
+.result__mvp { margin: 0 0 12px; color: #ffd46b; font-size: 14px; font-weight: 700; }
+
+.reward {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 2px solid var(--line-soft);
+  background: var(--bg);
+  text-align: left;
+}
+
+.reward__title { margin: 0 0 8px; font-weight: 700; }
+.reward__note { margin: 0; color: var(--text-muted); font-size: 13px; }
+
+.reward__currency {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 6px;
+  color: #ffd46b;
+  font-size: 15px;
+}
+
+.reward__bonus { margin: 0 0 6px; color: var(--accent); font-size: 13px; }
+
+.reward__exps {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.reward__exp { display: flex; justify-content: space-between; gap: 8px; color: var(--text-muted); }
+.reward__exp--up { color: #7df9ff; font-weight: 700; }
+
+.box-score {
+  margin: 0 0 12px;
+  overflow-x: auto;
+  text-align: left;
+}
+
+.box-score table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.box-score caption {
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: left;
+}
+
+.box-score th,
+.box-score td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line-soft);
+  white-space: nowrap;
+}
+
+.box-score td { text-align: right; font-variant-numeric: tabular-nums; }
+.box-score thead th { color: var(--text-muted); font-weight: 500; text-align: right; }
+.box-score thead th:first-child { text-align: left; }
+.box-score__slot { display: inline-block; width: 28px; color: var(--text-muted); font-size: 11px; }
+.box-score__mvp { background: rgba(255, 212, 107, 0.08); }
+
+.box-score__badge {
+  margin-left: 6px;
+  padding: 0 4px;
+  background: #ffd46b;
+  color: #1a0e05;
+  font-size: 10px;
+}
+
+.result__away { margin: 0 0 14px; text-align: left; font-size: 13px; }
+.result__away summary { cursor: pointer; color: var(--text-muted); }
+.result__away .box-score { margin-top: 8px; }
+
+@media (max-width: 720px) {
+  .help__body { padding: 16px 16px 40px; grid-template-columns: 1fr; }
+  .result { padding: 20px 14px; }
+}
+
+/* 결과 창이 기록표 최소 폭만큼 넓어지지 않도록: 화면 폭 안에서 표만 가로로 스크롤 */
+.modal-backdrop:has(.result) { grid-template-columns: minmax(0, 1fr); }
+.result { min-width: 0; justify-self: center; }

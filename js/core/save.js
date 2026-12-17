@@ -5,13 +5,21 @@ import { createSeed } from './rng.js';
 
 export const SAVE_KEY = 'basketballLog.save';
 const BROKEN_KEY = 'basketballLog.save.broken'; // 망가진 저장 데이터를 버리지 않고 옮겨 둠
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /**
  * 버전별 변환 함수. 저장 구조가 바뀌면 여기에 한 단계씩 추가한다.
  * 예: 2: (save) => { save.newField = 0; return save; }
  */
-const MIGRATIONS = {};
+const MIGRATIONS = {
+  // v1.0: 경기 전적이 생겼다
+  2: (save) => ({ ...save, records: createRecords() })
+};
+
+/** 경기 전적 (v1.0). started: 시작한 경기 수 (경기 시드에 쓴다) */
+export function createRecords() {
+  return { started: 0, matches: 0, wins: 0, losses: 0, byTeam: {} };
+}
 
 /** 카드 한 장의 기본 성장 정보 (성장은 v0.65부터 사용) */
 export function createCardEntry() {
@@ -31,6 +39,7 @@ export function createNewSave(config) {
     seed: createSeed(),
     collection: { cards, coin: economy.startingCoin, shard: 0, packsOpened: 0 },
     lineup,
+    records: createRecords(),
     currentRun: null,
     settings: {}
   };
@@ -121,6 +130,7 @@ export function normalizeSave(save, config, data) {
     seed: Number.isInteger(save.seed) ? save.seed >>> 0 : fresh.seed,
     collection,
     lineup,
+    records: normalizeRecords(save.records),
     settings: { ...(save.settings ?? {}) }
   };
 }
@@ -146,6 +156,22 @@ export function resetSave(config) {
   const save = createNewSave(config);
   writeSave(save);
   return save;
+}
+
+function normalizeRecords(records) {
+  const fresh = createRecords();
+  if (!records || typeof records !== 'object') return fresh;
+  const byTeam = {};
+  for (const [teamId, team] of Object.entries(records.byTeam ?? {})) {
+    byTeam[teamId] = { wins: toCount(team?.wins), losses: toCount(team?.losses) };
+  }
+  return {
+    started: toCount(records.started),
+    matches: toCount(records.matches),
+    wins: toCount(records.wins),
+    losses: toCount(records.losses),
+    byTeam
+  };
 }
 
 function toCount(value) {

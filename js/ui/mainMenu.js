@@ -13,6 +13,7 @@ const MENU_ITEMS = [
   { label: '팀 편성', screen: 'lineup' },
   { label: '컬렉션', screen: 'collection' },
   { label: '팩 상점', screen: 'shop' },
+  { label: '게임 방법', screen: 'help' },
   { label: '설정', screen: 'settings' }
 ];
 
@@ -28,7 +29,10 @@ const ROADMAP = [
   { version: 'v0.7', title: '경기 화면' },
   { version: 'v0.8', title: '확률 엔진' },
   { version: 'v0.9', title: '상대 AI' },
-  { version: 'v1.0', title: '첫 플레이 버전' }
+  { version: 'v1.0', title: '첫 플레이 버전' },
+  { version: 'v1.1', title: '스킬' },
+  { version: 'v1.2', title: '시너지 · 팀 케미' },
+  { version: 'v2.0', title: '로그라이크 런' }
 ];
 
 /**
@@ -111,7 +115,21 @@ function createLeftColumn(goTo) {
     nav.append(createMenuButton(item, goTo));
   }
 
-  return el('div', { className: 'main-menu__left' }, [title, nav]);
+  return el('div', { className: 'main-menu__left' }, [title, createRecord(), nav]);
+}
+
+/** 경기 전적 한 줄 (v1.0) */
+function createRecord() {
+  const { records } = getState().save;
+  if (records.matches === 0) {
+    return el('p', { className: 'main-menu__record', text: '아직 치른 경기가 없어요. 빠른 경기로 첫 승을 노려 보세요!' });
+  }
+  const rate = Math.round((records.wins / records.matches) * 100);
+  return el('p', { className: 'main-menu__record' }, [
+    '전적 ',
+    el('strong', { text: `${records.wins}승 ${records.losses}패` }),
+    ` · 승률 ${rate}%`
+  ]);
 }
 
 function createMenuButton(item, goTo) {

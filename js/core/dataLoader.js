@@ -13,7 +13,8 @@ const DATA_FILES = {
   packs: 'data/packs.json',
   growth: 'data/growth.json',
   teams: 'data/teams.json',
-  match: 'data/match.json'
+  match: 'data/match.json',
+  rewards: 'data/rewards.json'
 };
 
 /**

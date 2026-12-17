@@ -38,6 +38,7 @@ export function createMatch(teams, rules, seed) {
     score: { home: 0, away: 0 },
     box,
     log: [],
+    choices: [],           // 지금까지 고른 행동 (같은 시드 + 같은 행동 = 같은 경기, replayMatch로 확인)
     lastEvent: null,
     finished: false
   };
@@ -77,20 +78,22 @@ export function takeAction(match, choice, rules) {
   const success = roll < option.prob;
   const next = cloneMatch(match);
   next.actionNo += 1;
+  next.choices.push({ id: option.id, target: option.target ?? null });
   const side = next.offense;
   const team = next.teams[side];
   const name = team.roster[next.ball].player.nameKo;
-  next.lastEvent = { option, success, roll: Math.floor(roll), side };
+  const dice = { prob: option.prob, roll: Math.floor(roll) }; // 기록에 남겨 누구나 확인할 수 있게
+  next.lastEvent = { option, success, ...dice, side };
 
   if (option.kind === 'pass') {
     if (success) {
-      addLog(next, rules, `${name} → ${team.roster[option.target].player.nameKo} 패스`, 'info');
+      addLog(next, rules, `${name} → ${team.roster[option.target].player.nameKo} 패스`, 'info', dice);
       next.lastPasser = next.ball;
       next.ball = option.target;
       next.actionsUsed += 1;
     } else {
       next.box[side][next.ball].tov += 1;
-      addLog(next, rules, `${name} 패스 실패 · 턴오버`, 'bad');
+      addLog(next, rules, `${name} 패스 실패 · 턴오버`, 'bad', dice);
       endPossession(next, rules);
     }
     return next;
@@ -98,13 +101,13 @@ export function takeAction(match, choice, rules) {
 
   if (option.kind === 'drive') {
     if (success) {
-      addLog(next, rules, `${name} 돌파 성공 · 골밑 진입`, 'info');
+      addLog(next, rules, `${name} 돌파 성공 · 골밑 진입`, 'info', dice);
       next.inPaint = true;
       next.lastPasser = null;
       next.actionsUsed += 1;
     } else {
       next.box[side][next.ball].tov += 1;
-      addLog(next, rules, `${name} 돌파 실패 · 공을 빼앗김`, 'bad');
+      addLog(next, rules, `${name} 돌파 실패 · 공을 빼앗김`, 'bad', dice);
       endPossession(next, rules);
     }
     return next;
@@ -124,12 +127,12 @@ export function takeAction(match, choice, rules) {
       next.box[side][next.lastPasser].ast += 1;
       text += ` (${team.roster[next.lastPasser].player.nameKo} 어시스트)`;
     }
-    addLog(next, rules, `${text} · ${next.score.home}-${next.score.away}`, 'good');
+    addLog(next, rules, `${text} · ${next.score.home}-${next.score.away}`, 'good', dice);
     endPossession(next, rules);
     return next;
   }
 
-  addLog(next, rules, `${name} ${option.label} 실패`, 'miss');
+  addLog(next, rules, `${name} ${option.label} 실패`, 'miss', dice);
   resolveRebound(next, rules, rng);
   return next;
 }
@@ -201,14 +204,25 @@ function endPossession(match, rules) {
   addLog(match, rules, `${label} 종료 · ${match.score.home}-${match.score.away}${match.period > rules.periods ? ' · 연장전!' : ''}`, 'end');
 }
 
-function addLog(match, rules, text, tone) {
+function addLog(match, rules, text, tone, dice = null) {
   match.log.push({
     period: getPeriodName(match, rules),
     clock: formatClock(getClockSeconds(match, rules)),
     side: match.offense,
     text,
-    tone
+    tone,
+    ...(dice ? { prob: dice.prob, roll: dice.roll } : {})
   });
+}
+
+/**
+ * 같은 시드에서 같은 행동들을 다시 해 본다. (v0.8 같은 시드 = 같은 결과 확인용)
+ * @returns {object} 다시 해 본 경기
+ */
+export function replayMatch(teams, rules, seed, choices) {
+  let match = createMatch(teams, rules, seed);
+  for (const choice of choices) match = takeAction(match, choice, rules);
+  return match;
 }
 
 export function formatClock(seconds) {
@@ -222,7 +236,8 @@ function cloneMatch(match) {
     ...match,
     score: { ...match.score },
     box: { home: cloneBox(match.box.home), away: cloneBox(match.box.away) },
-    log: [...match.log]
+    log: [...match.log],
+    choices: [...match.choices]
   };
 }
 

@@ -17,41 +17,79 @@
     "color": "#FF8A3D",
     "trim": "#1A0E05"
   },
-  "temporaryProbability": {
-    "three": {
-      "stat": "THREE",
-      "base": 35
-    },
-    "mid": {
-      "stat": "MID",
-      "base": 42
-    },
-    "layup": {
-      "stat": "LAYUP",
-      "base": 55
-    },
-    "dunk": {
-      "stat": "DUNK",
-      "base": 62,
-      "minStat": 60
-    },
-    "drive": {
-      "stat": "HANDLE",
-      "base": 55
-    },
-    "pass": {
-      "stat": "PASS",
-      "base": 88
-    },
-    "statFactor": 0.5,
-    "min": 5,
-    "max": 95
-  },
   "rebound": {
     "offensiveBase": 28,
     "min": 10,
     "max": 45,
     "factor": 0.5,
     "maxOffensivePerPossession": 2
+  },
+  "probability": {
+    "statCenter": 75,
+    "actions": {
+      "three": {
+        "label": "3점슛",
+        "stat": "THREE",
+        "base": 35,
+        "perPoint": 0.45,
+        "defense": "PER_DEF",
+        "defenseFactor": 0.25
+      },
+      "mid": {
+        "label": "미드레인지",
+        "stat": "MID",
+        "base": 42,
+        "perPoint": 0.45,
+        "defense": "PER_DEF",
+        "defenseFactor": 0.25
+      },
+      "layup": {
+        "label": "레이업",
+        "stat": "LAYUP",
+        "base": 55,
+        "perPoint": 0.4,
+        "defense": "RIM",
+        "defenseFactor": 0.3
+      },
+      "dunk": {
+        "label": "덩크",
+        "stat": "DUNK",
+        "base": 64,
+        "perPoint": 0.4,
+        "defense": "RIM",
+        "defenseFactor": 0.3,
+        "minStat": 60
+      },
+      "drive": {
+        "label": "돌파",
+        "stat": [
+          "HANDLE",
+          "SPEED"
+        ],
+        "base": 55,
+        "perPoint": 0.5,
+        "defense": "PER_DEF",
+        "defenseFactor": 0.4
+      },
+      "pass": {
+        "label": "패스",
+        "stat": "PASS",
+        "base": 88,
+        "perPoint": 0.2,
+        "defense": "STEAL",
+        "defenseFactor": 0.2
+      }
+    },
+    "positionFit": {
+      "main": 0,
+      "sub": -2,
+      "other": -6
+    },
+    "catchAndShoot": 4,
+    "driveFinish": 6,
+    "lastActionPressure": -3,
+    "modifierLimit": 25,
+    "min": 5,
+    "max": 95
   }
 }

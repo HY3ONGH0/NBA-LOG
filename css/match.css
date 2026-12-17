@@ -439,3 +439,55 @@
   .court { aspect-ratio: 880 / 400; }
   .token { transform: translateX(-50%) scale(0.8); transform-origin: top center; }
 }
+
+/* ----- 확률 근거 (v0.8) ----- */
+.breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 2px solid var(--accent);
+  background: var(--surface);
+}
+
+.breakdown__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.breakdown__title { font-size: 13px; font-weight: 700; }
+.breakdown__hint { color: var(--text-muted); font-size: 11px; }
+
+.breakdown__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.chip-b {
+  padding: 4px 10px;
+  background: #1c2230;
+}
+
+.chip-b.is-plus { background: #2a1a0c; color: #ffb27a; }
+.chip-b.is-minus { background: #1a2030; color: #8fb4ff; }
+.chip-b--limit { background: #2a1118; color: #ff8fa3; }
+
+.breakdown__total { color: var(--text-muted); }
+
+.breakdown__result {
+  margin-left: auto;
+  font-size: 20px;
+  color: var(--accent);
+}
+
+.dice {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: 9px;
+  white-space: nowrap;
+}

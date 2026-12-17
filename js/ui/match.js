@@ -10,6 +10,7 @@ import { playAiPossession } from '../engine/ai.js';
 import { createCourt } from './court.js';
 import { createSprite } from './sprite.js';
 import { createMatchResult } from './matchResult.js';
+import { createBreakdown } from './probabilityPanel.js';
 
 /**
  * @param {{ goTo: (screen: string) => void }} ctx
@@ -54,7 +55,7 @@ export function renderMatch({ goTo }) {
         el('div', { className: 'match__main' }, [
           createCourt(match),
           createSituation(match, view),
-          match.finished ? null : createActions(match, rules, act)
+          match.finished ? null : createActions(match, rules, act, view)
         ].filter(Boolean)),
         el('aside', { className: 'match__side' }, [
           createHandlerPanel(match),
@@ -74,6 +75,12 @@ export function renderMatch({ goTo }) {
   view.opponentLog = [];
   redraw();
   return root;
+}
+
+/** 확률과 주사위 값 (주사위가 확률보다 작으면 성공) */
+function diceText(entry) {
+  if (entry.prob === undefined) return null;
+  return el('span', { className: 'dice pixel', text: ` ${entry.prob}% · 주사위 ${entry.roll}` });
 }
 
 function optionKey(option) {
@@ -109,8 +116,9 @@ function createScoreboard(match, rules) {
 function createSituation(match, view) {
   const lines = view.opponentLog.map((entry) => el('li', { className: `situation__line tone--${entry.tone}` }, [
     el('span', { className: 'situation__who', text: entry.side === 'home' ? '내 팀' : '상대' }),
-    entry.text
-  ]));
+    entry.text,
+    diceText(entry)
+  ].filter(Boolean)));
   const holder = match.teams.home.roster[match.ball]?.player.nameKo;
   const now = match.finished
     ? '경기가 끝났어요.'
@@ -122,8 +130,12 @@ function createSituation(match, view) {
 }
 
 // ---------- 행동 버튼 ----------
-function createActions(match, rules, act) {
+function createActions(match, rules, act, view) {
   const options = getActionOptions(match, rules);
+  // 확률 근거 패널: 마우스를 올리거나 키보드로 고른 행동을 보여 준다 (처음엔 첫 번째 슛)
+  const firstEnabled = options.find((o) => !o.disabled) ?? options[0];
+  const panel = el('div', { className: 'breakdown-slot' }, [createBreakdown(firstEnabled)]);
+  const show = (option) => panel.replaceChildren(createBreakdown(option));
   const button = (option) => {
     const sub = option.disabled ? option.reason : describeOption(option);
     const b = el('button', {
@@ -140,12 +152,14 @@ function createActions(match, rules, act) {
       el('span', { className: 'action__sub', text: sub })
     ]);
     b.addEventListener('click', () => act(option));
+    b.addEventListener('mouseenter', () => show(option));
+    b.addEventListener('focus', () => show(option));
     return b;
   };
   return el('section', { className: 'actions', attrs: { 'aria-label': '행동' } }, [
     el('div', { className: 'actions__row actions__row--main' }, options.filter((o) => o.kind !== 'pass').map(button)),
     el('div', { className: 'actions__row actions__row--pass' }, options.filter((o) => o.kind === 'pass').map(button)),
-    el('p', { className: 'actions__note', text: '지금 확률은 능력치만 쓴 임시 판정이에요. 수비수 · 상황 보정은 v0.8 확률 엔진에서 들어가요.' })
+    panel
   ]);
 }
 
@@ -169,7 +183,7 @@ function createHandlerPanel(match) {
       ])
     ]),
     el('p', { className: 'handler__stats', text: `오늘 ${box.pts}점 · 야투 ${box.fgm}/${box.fga} · 3점 ${box.tpm}/${box.tpa} · 어시스트 ${box.ast}` }),
-    el('p', { className: 'handler__soon', text: '체력 · Confidence · Clutch는 v1.3~v1.5에서 추가돼요.' })
+    el('p', { className: 'handler__soon', text: `경기 시드 #${match.seed} · 체력 · Confidence · Clutch는 v1.3~v1.5에서 추가돼요.` })
   ]);
 }
 
@@ -180,7 +194,7 @@ function createLog(match) {
     el('h2', { className: 'match-log__title', text: '경기 기록' }),
     el('ol', { className: 'match-log__list' }, recent.map((entry) => el('li', { className: `match-log__item tone--${entry.tone} side--${entry.side}` }, [
       el('span', { className: 'match-log__time pixel', text: `${entry.period} ${entry.clock}` }),
-      el('span', { text: entry.text })
+      el('span', {}, [entry.text, diceText(entry)].filter(Boolean))
     ])))
   ]);
 }

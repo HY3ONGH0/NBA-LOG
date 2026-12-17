@@ -1,8 +1,8 @@
 // =========================================
 // lineupCandidates.js : 팀 편성 화면 오른쪽 후보 목록
 // =========================================
-import { el } from './dom.js';
-import { getState, setLineupSlot } from '../core/state.js';
+import { el, withObjectParticle } from './dom.js';
+import { getState, setLineupSlot, getOwnedCards } from '../core/state.js';
 import { getPositionFit, previewPlacement } from '../engine/lineupRules.js';
 import { getSlotOvr } from '../engine/ovr.js';
 import { openCardDetail } from './cardDetail.js';
@@ -10,18 +10,12 @@ import { openCardDetail } from './cardDetail.js';
 export const FIT_TEXT = { main: '주 포지션', sub: '부 포지션', other: '그 외 포지션' };
 const FIT_ORDER = { main: 0, sub: 1, other: 2 };
 
-/** 받침이 있으면 '을', 없으면 '를' */
-export function withObjectParticle(word) {
-  const code = word.charCodeAt(word.length - 1) - 0xac00;
-  if (code < 0 || code > 11171) return `${word}을(를)`;
-  return word + (code % 28 ? '을' : '를');
-}
-
 export function createCandidates(state, view, redraw) {
   const { data, lineup } = state;
   const position = view.selected;
 
-  const rows = data.cards.map((card) => {
+  // 가지고 있는 카드만 후보가 된다 (v0.5~)
+  const rows = getOwnedCards().map((card) => {
     const player = data.playersById[card.playerId];
     const fit = getPositionFit(player, position);
     const preview = previewPlacement(lineup, position, card.cardId, data);
@@ -38,7 +32,7 @@ export function createCandidates(state, view, redraw) {
       text: '상세',
       attrs: { type: 'button', 'aria-label': `${row.player.nameKo} 카드 상세 보기` }
     });
-    detail.addEventListener('click', () => openCardDetail(row.card.cardId, data));
+    detail.addEventListener('click', () => openCardDetail(row.card.cardId, data, redraw));
     list.append(el('li', { className: 'candidate-row' }, [createCandidateButton(row, position, view, redraw), detail]));
   }
 
@@ -48,14 +42,15 @@ export function createCandidates(state, view, redraw) {
       el('h2', { className: 'candidates__title', text: `${position} 후보` }),
       el('span', { className: 'candidates__remain', text: `이 칸에 쓸 수 있는 코스트 ${remaining}` })
     ]),
-    list
+    list,
+    el('p', { className: 'candidates__foot', text: `보유 카드 ${rows.length}장 · 팩 상점에서 더 얻을 수 있어요` })
   ]);
 }
 
 function costWithout(lineup, position, data) {
   let total = 0;
   for (const [p, cardId] of Object.entries(lineup)) {
-    if (p !== position && cardId) total += data.cardsById[cardId].cost;
+    if (p !== position && cardId) total += data.cardsById[cardId].cost; // 코스트는 성장해도 그대로
   }
   return total;
 }

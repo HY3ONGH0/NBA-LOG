@@ -55,14 +55,20 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--text-disabled);
+  background: #ffd46b;
+  box-shadow: inset -2px -2px 0 #c9962a;
 }
 
 .wallet__shard {
   width: 10px;
   height: 10px;
-  background: var(--text-disabled);
+  background: #7df9ff;
   transform: rotate(45deg);
+}
+
+.wallet__value {
+  color: var(--text);
+  font-size: 13px;
 }
 
 .main-menu__body {
@@ -740,4 +746,184 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 12px;
   }
+}
+
+/* =========================================
+   컬렉션 화면 (v0.4)
+   ========================================= */
+.collection {
+  min-height: 100vh;
+}
+
+.collection__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 28px 48px;
+}
+
+.collection__toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+}
+
+.collection__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.collection__search {
+  flex: 1 1 280px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  background: #0a0d14;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.collection__search:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.collection__sort {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 2px solid var(--line);
+  background: #0a0d14;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip-group__label {
+  width: 56px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.chip-button {
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 2px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chip-button:hover {
+  border-color: #3a4256;
+  color: var(--text);
+}
+
+.chip-button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.chip-button--common[aria-pressed='true'] { border-color: var(--rarity-common); background: var(--rarity-common); }
+.chip-button--rare[aria-pressed='true'] { border-color: var(--rarity-rare); background: var(--rarity-rare); }
+.chip-button--epic[aria-pressed='true'] { border-color: var(--rarity-epic); background: var(--rarity-epic); }
+.chip-button--legendary[aria-pressed='true'] { border-color: var(--rarity-legendary); background: var(--rarity-legendary); }
+.chip-button--mythic[aria-pressed='true'] { border-color: var(--rarity-mythic); background: var(--rarity-mythic); }
+
+.collection__count {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.collection__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  justify-items: center;
+  gap: 24px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.collection__grid button.card {
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+
+.collection__empty {
+  grid-column: 1 / -1;
+  padding: 40px 16px;
+  border: 2px dashed var(--line);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .collection__body {
+    padding: 16px 16px 40px;
+  }
+
+  .collection__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 10px;
+  }
+
+  /* 모바일 두 줄 배치: 카드를 조금 작게 */
+  .collection__grid .card--md {
+    font-size: 9.5px;
+  }
+
+  .chip-group__label {
+    width: 100%;
+  }
+}
+
+.candidates__foot {
+  margin: 0;
+  padding: 0 12px 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.collection__item {
+  position: relative;
+}
+
+/* 미보유 카드: 흐리게 + 표시 */
+.collection__item--missing .card {
+  filter: grayscale(0.85) brightness(0.55);
+}
+
+.collection__item--missing .card:hover {
+  filter: grayscale(0.4) brightness(0.8);
+}
+
+.collection__missing {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  padding: 4px 10px;
+  border: 2px solid var(--text-muted);
+  background: rgba(11, 14, 20, 0.85);
+  color: var(--text);
+  font-size: 12px;
+  pointer-events: none;
 }

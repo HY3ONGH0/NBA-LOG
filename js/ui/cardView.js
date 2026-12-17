@@ -21,9 +21,11 @@ export function createCardView(card, data, { size = 'md', tag = 'div' } = {}) {
   const team = data.franchisesById[card.team];
   const ovr = getCardOvr(card, player, data.config);
   const rarity = card.rarity.toLowerCase();
+  const growth = card.growth ?? null; // 보유한 카드만 성장 정보가 있다 (v0.65)
+  const stage = growth ? growth.stage.id : 'base';
 
   const root = el(tag, {
-    className: `card card--${size} card--${rarity}`,
+    className: `card card--${size} card--${rarity} card--stage-${stage}`,
     attrs: {
       style: `--team:${team.color};--trim:${team.trim}`,
       'data-card-id': card.cardId
@@ -39,8 +41,9 @@ export function createCardView(card, data, { size = 'md', tag = 'div' } = {}) {
     ]),
     el('span', { className: 'card__cost pixel', attrs: { title: '코스트' } }, [
       el('span', { text: String(card.cost) })
-    ])
-  ]);
+    ]),
+    stage === 'base' ? null : el('span', { className: 'card__stage pixel', text: growth.stage.label })
+  ].filter(Boolean));
 
   const plate = el('span', { className: 'card__plate' }, [
     el('span', { className: 'card__name', text: player.nameKo }),
@@ -51,19 +54,33 @@ export function createCardView(card, data, { size = 'md', tag = 'div' } = {}) {
     ]),
     el('span', { className: 'card__foot' }, [
       el('span', { className: 'card__label', text: card.label }),
-      el('span', { className: 'card__rarity pixel', text: card.rarity.toUpperCase() })
-    ])
-  ]);
+      el('span', { className: 'card__rarity pixel', text: growth?.ex ? 'EX' : card.rarity.toUpperCase() })
+    ]),
+    growth ? createGrowthLine(growth, data.growth.maxBreakthrough) : null
+  ].filter(Boolean));
 
   root.append(photo, plate);
   return root;
+}
+
+/** 레벨 + 한계 돌파 칸 (보유 카드만) */
+function createGrowthLine(growth, maxBreakthrough) {
+  const pips = [];
+  for (let i = 0; i < maxBreakthrough; i += 1) {
+    pips.push(el('span', { className: i < growth.breakthrough ? 'card__pip card__pip--on' : 'card__pip' }));
+  }
+  return el('span', { className: 'card__growth' }, [
+    el('span', { className: 'card__level pixel', text: `LV ${growth.level}` }),
+    el('span', { className: 'card__pips', attrs: { 'aria-hidden': 'true' } }, pips)
+  ]);
 }
 
 /** 카드를 글로 설명한 문장 (스크린 리더용 aria-label) */
 export function describeCard(card, data) {
   const player = data.playersById[card.playerId];
   const ovr = getCardOvr(card, player, data.config);
-  return `${player.nameKo} ${card.season} ${card.label}, ${card.rarity}, OVR ${ovr}, 코스트 ${card.cost}`;
+  const growth = card.growth ? `, 레벨 ${card.growth.level}, 한계 돌파 ${card.growth.breakthrough}${card.growth.ex ? ', EX' : ''}` : '';
+  return `${player.nameKo} ${card.season} ${card.label}, ${card.rarity}, OVR ${ovr}, 코스트 ${card.cost}${growth}`;
 }
 
 function createSilhouette() {

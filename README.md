@@ -18,7 +18,7 @@ ES Modules와 JSON 불러오기 때문에 `index.html`을 더블클릭하면 실
 | 버전 | 내용 | 상태 |
 |---|---|---|
 | v0.1 | 메인 메뉴 | 완료 |
-| v0.2 | 팀 편성 화면, 코스트, 화면 이동 | 예정 |
+| v0.2 | 팀 편성 화면, 코스트, 화면 이동 | 완료 |
 | v0.3 | 선수 카드 UI, 카드 상세, 대표 선수 20명 | 예정 |
 
 ## 폴더 구조 (현재)
@@ -27,11 +27,21 @@ ES Modules와 JSON 불러오기 때문에 `index.html`을 더블클릭하면 실
 NBA-LOG/
 ├── index.html
 ├── css/
-│   ├── base.css       공통 색 · 글꼴 · 버튼
-│   └── screens.css    화면별 배치
+│   ├── base.css          공통 색 · 글꼴 · 버튼
+│   └── screens.css       화면별 배치
+├── data/                 밸런스 · 선수 데이터 (코드에 숫자를 직접 쓰지 않음)
+│   ├── config.json       코스트 한도, 포지션, 포지션 페널티
+│   ├── players.json      선수 공통 정보
+│   └── cards.json        시즌 카드
 └── js/
-    ├── main.js        시작점, 화면 전환
-    └── ui/
-        ├── dom.js     요소 만들기 도우미
-        └── mainMenu.js 메인 메뉴 화면
+    ├── main.js           시작점, 데이터 불러오기, 화면 전환
+    ├── core/
+    │   ├── dataLoader.js JSON 불러오기 (실패 시 화면에 오류 표시)
+    │   └── state.js      현재 게임 상태
+    ├── engine/           계산 로직 (DOM 접근 없음)
+    │   └── lineupRules.js 코스트 · 중복 · 포지션 적합도 검사
+    └── ui/               화면 그리기
+        ├── dom.js        요소 만들기 도우미
+        ├── mainMenu.js   메인 메뉴
+        └── lineup.js     팀 편성
 ```

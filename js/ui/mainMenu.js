@@ -7,7 +7,7 @@ import { el } from './dom.js';
 // 새 화면을 만들면 여기서 screen만 채우면 된다.
 const MENU_ITEMS = [
   { label: '런 시작', readyIn: 'v2.0' },
-  { label: '팀 편성', readyIn: 'v0.2' },
+  { label: '팀 편성', screen: 'lineup' },
   { label: '컬렉션', readyIn: 'v0.4' },
   { label: '팩 상점', readyIn: 'v0.5' },
   { label: '설정', readyIn: 'v0.5' }
@@ -19,7 +19,10 @@ const ROADMAP = [
   { version: 'v0.2', title: '팀 편성 · 코스트' },
   { version: 'v0.3', title: '선수 카드 시스템' },
   { version: 'v0.4', title: '컬렉션' },
-  { version: 'v0.5', title: '재화 · 팩 · 저장' }
+  { version: 'v0.5', title: '재화 · 팩 · 저장' },
+  { version: 'v0.6', title: '시즌 카드' },
+  { version: 'v0.65', title: '카드 성장 · 진화' },
+  { version: 'v0.7', title: '경기 화면' }
 ];
 
 /**
@@ -82,7 +85,7 @@ function createCourt() {
 function createTopBar(version) {
   return el('header', { className: 'main-menu__topbar' }, [
     el('span', { className: 'version-tag', text: version }),
-    el('span', { className: 'main-menu__build', text: '개발 빌드 · 메인 메뉴' }),
+    el('span', { className: 'main-menu__build', text: '개발 빌드' }),
     el('div', { className: 'main-menu__wallet', attrs: { 'aria-label': '재화 (준비 중)' } }, [
       el('span', { className: 'chip' }, [
         el('span', { className: 'wallet__coin', attrs: { 'aria-hidden': 'true' } }),

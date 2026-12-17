@@ -1,0 +1,9 @@
+{
+  "teamCostLimit": 40,
+  "positions": ["PG", "SG", "SF", "PF", "C"],
+  "positionPenalty": {
+    "main": 0,
+    "sub": -3,
+    "other": -10
+  }
+}

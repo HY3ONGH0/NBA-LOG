@@ -1,0 +1,12 @@
+[
+  { "playerId": "curry", "name": "Stephen Curry", "nameKo": "스테픈 커리", "positions": { "main": "PG", "sub": ["SG"] } },
+  { "playerId": "paul", "name": "Chris Paul", "nameKo": "크리스 폴", "positions": { "main": "PG", "sub": [] } },
+  { "playerId": "thompson", "name": "Klay Thompson", "nameKo": "클레이 톰프슨", "positions": { "main": "SG", "sub": ["SF"] } },
+  { "playerId": "allen", "name": "Ray Allen", "nameKo": "레이 알렌", "positions": { "main": "SG", "sub": ["SF"] } },
+  { "playerId": "durant", "name": "Kevin Durant", "nameKo": "케빈 듀란트", "positions": { "main": "SF", "sub": ["PF"] } },
+  { "playerId": "leonard", "name": "Kawhi Leonard", "nameKo": "카와이 레너드", "positions": { "main": "SF", "sub": [] } },
+  { "playerId": "green", "name": "Draymond Green", "nameKo": "드레이먼드 그린", "positions": { "main": "PF", "sub": ["C"] } },
+  { "playerId": "nowitzki", "name": "Dirk Nowitzki", "nameKo": "덕 노비츠키", "positions": { "main": "PF", "sub": [] } },
+  { "playerId": "duncan", "name": "Tim Duncan", "nameKo": "팀 던컨", "positions": { "main": "PF", "sub": ["C"] } },
+  { "playerId": "embiid", "name": "Joel Embiid", "nameKo": "조엘 엠비드", "positions": { "main": "C", "sub": [] } }
+]

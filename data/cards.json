@@ -1,0 +1,12 @@
+[
+  { "cardId": "curry_2016_mvp", "playerId": "curry", "season": "2015-16", "label": "MVP", "cost": 12 },
+  { "cardId": "paul_2008_allnba", "playerId": "paul", "season": "2007-08", "label": "All-NBA", "cost": 9 },
+  { "cardId": "thompson_2016_allstar", "playerId": "thompson", "season": "2015-16", "label": "All-Star", "cost": 8 },
+  { "cardId": "allen_2001_allstar", "playerId": "allen", "season": "2000-01", "label": "All-Star", "cost": 5 },
+  { "cardId": "durant_2014_mvp", "playerId": "durant", "season": "2013-14", "label": "MVP", "cost": 12 },
+  { "cardId": "leonard_2012_rookie", "playerId": "leonard", "season": "2011-12", "label": "Rookie", "cost": 3 },
+  { "cardId": "green_2017_dpoy", "playerId": "green", "season": "2016-17", "label": "DPOY", "cost": 6 },
+  { "cardId": "nowitzki_2011_fmvp", "playerId": "nowitzki", "season": "2010-11", "label": "Finals MVP", "cost": 10 },
+  { "cardId": "duncan_2003_mvp", "playerId": "duncan", "season": "2002-03", "label": "MVP", "cost": 11 },
+  { "cardId": "embiid_2023_mvp", "playerId": "embiid", "season": "2022-23", "label": "MVP", "cost": 11 }
+]

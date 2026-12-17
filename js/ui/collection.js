@@ -2,7 +2,7 @@
 // collection.js : 컬렉션 화면 (카드 목록, 검색, 필터, 정렬)
 // =========================================
 import { el } from './dom.js';
-import { getState } from '../core/state.js';
+import { getState, getOwnedCards } from '../core/state.js';
 import { filterCards, createDefaultFilter, SORT_OPTIONS } from '../engine/collectionFilter.js';
 import { createCardView, describeCard } from './cardView.js';
 import { openCardDetail } from './cardDetail.js';
@@ -29,18 +29,24 @@ export function renderCollection({ goTo }) {
     drawGrid();
   });
 
+  const ownedIds = new Set(getOwnedCards().map((card) => card.cardId));
+
   function drawGrid() {
-    const cards = filterCards(data.cards, data, filter);
-    count.textContent = `전체 ${data.cards.length}장 중 ${cards.length}장`;
+    const cards = filterCards(data.cards, data, filter, ownedIds);
+    count.textContent = `보유 ${ownedIds.size} / ${data.cards.length}장 · 지금 보이는 카드 ${cards.length}장`;
     if (!cards.length) {
       grid.replaceChildren(el('li', { className: 'collection__empty', text: '조건에 맞는 카드가 없어요. 검색어나 필터를 바꿔 보세요.' }));
       return;
     }
     grid.replaceChildren(...cards.map((card) => {
+      const owned = ownedIds.has(card.cardId);
       const button = createCardView(card, data, { size: 'md', tag: 'button' });
-      button.setAttribute('aria-label', `${describeCard(card, data)}. 눌러서 상세 보기`);
+      button.setAttribute('aria-label', `${describeCard(card, data)}${owned ? '' : ', 미보유'}. 눌러서 상세 보기`);
       button.addEventListener('click', () => openCardDetail(card.cardId, data));
-      return el('li', {}, [button]);
+      return el('li', { className: owned ? 'collection__item' : 'collection__item collection__item--missing' }, [
+        button,
+        owned ? null : el('span', { className: 'collection__missing pixel', text: '미보유' })
+      ].filter(Boolean));
     }));
   }
 
@@ -50,7 +56,7 @@ export function renderCollection({ goTo }) {
     el('header', { className: 'lineup__header' }, [
       back,
       el('h1', { className: 'lineup__title', text: '컬렉션' }),
-      el('p', { className: 'lineup__hint', text: '카드를 누르면 상세 정보를 볼 수 있어요. 카드 보유는 v0.5(팩 개봉)부터 생깁니다.' })
+      el('p', { className: 'lineup__hint', text: '카드를 누르면 상세 정보를 볼 수 있어요. 미보유 카드는 팩 상점에서 얻을 수 있어요.' })
     ]),
     el('div', { className: 'collection__body' }, [toolbar, count, grid])
   ]);
@@ -76,6 +82,10 @@ function createToolbar(data, filter, onChange) {
     filter.position = value;
     onChange();
   });
+  const ownedChips = createChipGroup('보유', ['ALL', 'OWNED', 'MISSING'], filter.owned, (value) => {
+    filter.owned = value;
+    onChange();
+  }, { OWNED: '보유', MISSING: '미보유' });
   const rarityChips = createChipGroup('희귀도', ['ALL', ...data.config.rarities], filter.rarity, (value) => {
     filter.rarity = value;
     onChange();
@@ -99,13 +109,15 @@ function createToolbar(data, filter, onChange) {
     sort.value = filter.sort;
     positionChips.select(filter.position);
     rarityChips.select(filter.rarity);
+    ownedChips.select(filter.owned);
     onChange();
   });
 
   return el('section', { className: 'collection__toolbar', attrs: { 'aria-label': '검색과 필터' } }, [
     el('div', { className: 'collection__row' }, [search, sort, reset]),
     positionChips.element,
-    rarityChips.element
+    rarityChips.element,
+    ownedChips.element
   ]);
 }
 
@@ -113,11 +125,11 @@ function createToolbar(data, filter, onChange) {
  * 하나만 고를 수 있는 버튼 묶음.
  * @returns {{ element: HTMLElement, select: (value: string) => void }}
  */
-function createChipGroup(label, values, current, onSelect) {
+function createChipGroup(label, values, current, onSelect, labels = {}) {
   const buttons = values.map((value) => {
     const button = el('button', {
       className: `chip-button${value === 'ALL' ? '' : ` chip-button--${value.toLowerCase()}`}`,
-      text: value === 'ALL' ? '전체' : value,
+      text: value === 'ALL' ? '전체' : (labels[value] ?? value),
       attrs: { type: 'button', 'aria-pressed': value === current ? 'true' : 'false' }
     });
     button.addEventListener('click', () => {

@@ -21,6 +21,8 @@ ES Modules와 JSON 불러오기 때문에 `index.html`을 더블클릭하면 실
 | v0.2 | 팀 편성 화면, 코스트, 화면 이동 | 완료 |
 | v0.3 | 선수 카드 UI, 카드 상세, 대표 선수 20명, OVR 계산 | 완료 |
 | v0.4 | 컬렉션 화면 (검색, 포지션 · 희귀도 필터, 정렬) | 완료 |
+| v0.5 | Coin · Shard, 팩 상점 · 개봉, 자동 저장, 설정(저장 초기화) | 완료 |
+| v0.6 | 시즌 카드 (같은 선수의 다른 시즌 카드, 시즌 팩) | 예정 |
 
 ## 폴더 구조 (현재)
 
@@ -30,21 +32,26 @@ NBA-LOG/
 ├── css/
 │   ├── base.css          공통 색 · 글꼴 · 버튼
 │   ├── card.css          선수 카드 · 카드 상세 창
-│   └── screens.css       화면별 배치
+│   ├── screens.css       화면별 배치
+│   └── shop.css          팩 상점 · 팩 개봉 · 설정
 ├── data/                 밸런스 · 선수 데이터 (코드에 숫자를 직접 쓰지 않음)
 │   ├── config.json       코스트 한도, 포지션 페널티, OVR 가중치, 능력치 묶음
 │   ├── players.json      선수 공통 정보 (20명)
 │   ├── cards.json        시즌 카드 (능력치 16개, 희귀도, 코스트, 스킬)
 │   ├── skills.json       스킬 이름 · 설명 (효과는 v1.1부터)
-│   └── franchises.json   팀 도시 이름 · 팀 색 (로고 없음)
+│   ├── franchises.json   팀 도시 이름 · 팀 색 (로고 없음)
+│   └── packs.json        팩 가격 · 장수 · 희귀도 확률 (화면 표시 = 실제 확률)
 └── js/
     ├── main.js           시작점, 데이터 불러오기, 화면 전환
     ├── core/
     │   ├── dataLoader.js JSON 불러오기 + 데이터 검사 (실패 시 화면에 오류 표시)
-    │   └── state.js      현재 게임 상태
+    │   ├── rng.js        시드 난수 (같은 시드 = 같은 결과)
+    │   ├── save.js       localStorage 저장 · 버전 변환 · 망가진 데이터 처리
+    │   └── state.js      현재 게임 상태 (바뀔 때마다 자동 저장)
     ├── engine/           계산 로직 (DOM 접근 없음)
     │   ├── lineupRules.js 코스트 · 중복 · 포지션 적합도 검사
     │   ├── collectionFilter.js 컬렉션 검색 · 필터 · 정렬
+    │   ├── packs.js      팩 뽑기 · 중복 → Shard
     │   └── ovr.js        OVR 계산 (포지션별 가중치 + 포지션 보정)
     └── ui/               화면 그리기
         ├── dom.js        요소 만들기 도우미
@@ -52,6 +59,10 @@ NBA-LOG/
         ├── lineup.js     팀 편성
         ├── lineupCandidates.js 팀 편성 후보 목록
         ├── collection.js 컬렉션
+        ├── shop.js       팩 상점
+        ├── packOpening.js 팩 개봉 연출
+        ├── settings.js   설정
+        ├── wallet.js     Coin · Shard 표시
         ├── cardView.js   카드 한 장 그리기
         └── cardDetail.js 카드 상세 창
 ```

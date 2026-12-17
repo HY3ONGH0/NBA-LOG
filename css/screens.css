@@ -55,14 +55,20 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--text-disabled);
+  background: #ffd46b;
+  box-shadow: inset -2px -2px 0 #c9962a;
 }
 
 .wallet__shard {
   width: 10px;
   height: 10px;
-  background: var(--text-disabled);
+  background: #7df9ff;
   transform: rotate(45deg);
+}
+
+.wallet__value {
+  color: var(--text);
+  font-size: 13px;
 }
 
 .main-menu__body {
@@ -887,4 +893,37 @@
   .chip-group__label {
     width: 100%;
   }
+}
+
+.candidates__foot {
+  margin: 0;
+  padding: 0 12px 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.collection__item {
+  position: relative;
+}
+
+/* 미보유 카드: 흐리게 + 표시 */
+.collection__item--missing .card {
+  filter: grayscale(0.85) brightness(0.55);
+}
+
+.collection__item--missing .card:hover {
+  filter: grayscale(0.4) brightness(0.8);
+}
+
+.collection__missing {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  padding: 4px 10px;
+  border: 2px solid var(--text-muted);
+  background: rgba(11, 14, 20, 0.85);
+  color: var(--text);
+  font-size: 12px;
+  pointer-events: none;
 }

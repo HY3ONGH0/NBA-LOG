@@ -2,20 +2,24 @@
 // main.js : 게임 시작점. 데이터를 불러오고 화면 전환을 담당한다.
 // =========================================
 import { loadGameData } from './core/dataLoader.js';
-import { initState } from './core/state.js';
+import { initState, takeNotice } from './core/state.js';
 import { el } from './ui/dom.js';
 import { renderMainMenu } from './ui/mainMenu.js';
 import { renderLineup } from './ui/lineup.js';
 import { renderCollection } from './ui/collection.js';
+import { renderShop } from './ui/shop.js';
+import { renderSettings } from './ui/settings.js';
 
 // 현재 게임 버전 (화면 왼쪽 위에 표시)
-const GAME_VERSION = 'v0.4';
+const GAME_VERSION = 'v0.5';
 
 // 화면 이름 → 화면을 만드는 함수. 새 화면을 만들면 여기에 한 줄 추가한다.
 const SCREENS = {
   mainMenu: renderMainMenu,
   lineup: renderLineup,
-  collection: renderCollection
+  collection: renderCollection,
+  shop: renderShop,
+  settings: renderSettings
 };
 
 const app = document.getElementById('app');
@@ -56,6 +60,15 @@ async function start() {
     return;
   }
   goTo('mainMenu');
+  const notice = takeNotice();
+  if (notice) showToast(notice);
+}
+
+/** 화면 아래에 잠깐 떠 있는 알림 */
+function showToast(message) {
+  const toast = el('div', { className: 'toast', text: message, attrs: { role: 'alert' } });
+  document.body.append(toast);
+  setTimeout(() => toast.remove(), 8000);
 }
 
 start();

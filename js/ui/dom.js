@@ -27,3 +27,10 @@ export function el(tag, options = {}, children = []) {
   }
   return node;
 }
+
+/** 받침이 있으면 '을', 없으면 '를'을 붙인다. 예: '루키 팩' → '루키 팩을' */
+export function withObjectParticle(word) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  if (code < 0 || code > 11171) return `${word}을(를)`;
+  return word + (code % 28 ? '을' : '를');
+}

@@ -8,7 +8,8 @@ const DATA_FILES = {
   players: 'data/players.json',
   cards: 'data/cards.json',
   skills: 'data/skills.json',
-  franchises: 'data/franchises.json'
+  franchises: 'data/franchises.json',
+  packs: 'data/packs.json'
 };
 
 /**
@@ -50,6 +51,7 @@ export async function loadGameData() {
   data.franchisesById = indexBy(data.franchises, 'teamId');
 
   validateCards(data);
+  validatePacks(data);
   return data;
 }
 
@@ -79,6 +81,21 @@ function validateCards(data) {
       if (typeof card.stats[key] !== 'number') {
         throw new Error(`${where}에 능력치 ${key}가 없습니다.`);
       }
+    }
+  }
+}
+
+/** 팩 확률 합이 100인지, 시작 카드가 실제로 있는지 검사한다. */
+function validatePacks(data) {
+  for (const pack of data.packs) {
+    const total = Object.values(pack.rates).reduce((sum, rate) => sum + rate, 0);
+    if (Math.abs(total - 100) > 0.001) {
+      throw new Error(`packs.json의 ${pack.packId} 확률 합이 ${total}입니다. 100이 되어야 합니다.`);
+    }
+  }
+  for (const cardId of data.config.economy.starterCards) {
+    if (!data.cardsById[cardId]) {
+      throw new Error(`config.json의 시작 카드(${cardId})가 cards.json에 없습니다.`);
     }
   }
 }

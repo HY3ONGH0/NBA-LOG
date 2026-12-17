@@ -1,0 +1,7 @@
+[
+  {"packId": "rookie", "name": "Rookie Pack", "nameKo": "루키 팩", "price": 100, "cardCount": 3, "rates": {"Common": 70, "Rare": 25, "Epic": 5, "Legendary": 0, "Mythic": 0}, "description": "가볍게 여는 기본 팩"},
+  {"packId": "allstar", "name": "All-Star Pack", "nameKo": "올스타 팩", "price": 300, "cardCount": 3, "rates": {"Common": 35, "Rare": 40, "Epic": 20, "Legendary": 5, "Mythic": 0}, "description": "Rare 이상이 자주 나오는 팩"},
+  {"packId": "legend", "name": "Legend Pack", "nameKo": "레전드 팩", "price": 800, "cardCount": 3, "rates": {"Common": 0, "Rare": 30, "Epic": 45, "Legendary": 20, "Mythic": 5}, "description": "Common이 나오지 않는 팩"},
+  {"packId": "premium", "name": "Premium Pack", "nameKo": "프리미엄 팩", "price": 1500, "cardCount": 5, "rates": {"Common": 0, "Rare": 20, "Epic": 45, "Legendary": 28, "Mythic": 7}, "description": "5장이 들어 있는 최고급 팩"},
+  {"packId": "season", "name": "Season Pack", "nameKo": "시즌 팩", "price": 500, "cardCount": 3, "rates": {"Common": 30, "Rare": 40, "Epic": 22, "Legendary": 7, "Mythic": 1}, "description": "특정 시즌 카드만 나오는 팩", "readyIn": "v0.6"}
+]

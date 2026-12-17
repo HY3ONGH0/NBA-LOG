@@ -15,18 +15,20 @@ export const SORT_OPTIONS = [
 
 /** 기본 필터 값 */
 export function createDefaultFilter() {
-  return { query: '', position: 'ALL', rarity: 'ALL', sort: 'ovrDesc' };
+  return { query: '', position: 'ALL', rarity: 'ALL', owned: 'ALL', sort: 'ovrDesc' };
 }
 
 /**
  * 조건에 맞는 카드 목록을 돌려준다. 원래 배열은 바꾸지 않는다.
  * - query: 한글 이름, 영어 이름, 시즌, 라벨, 팀 도시에서 찾는다 (대소문자 · 띄어쓰기 무시)
  * - position: 주 포지션 또는 부 포지션이 맞으면 포함
+ * - owned: 'ALL' | 'OWNED'(보유) | 'MISSING'(미보유)
  * @param {object[]} cards
  * @param {object} data
- * @param {{query:string, position:string, rarity:string, sort:string}} filter
+ * @param {{query:string, position:string, rarity:string, owned:string, sort:string}} filter
+ * @param {Set<string>} [ownedIds] - 가지고 있는 cardId
  */
-export function filterCards(cards, data, filter) {
+export function filterCards(cards, data, filter, ownedIds = new Set()) {
   const query = normalize(filter.query);
   const result = cards.filter((card) => {
     const player = data.playersById[card.playerId];
@@ -35,6 +37,8 @@ export function filterCards(cards, data, filter) {
       if (!positions.includes(filter.position)) return false;
     }
     if (filter.rarity !== 'ALL' && card.rarity !== filter.rarity) return false;
+    if (filter.owned === 'OWNED' && !ownedIds.has(card.cardId)) return false;
+    if (filter.owned === 'MISSING' && ownedIds.has(card.cardId)) return false;
     if (query) {
       const team = data.franchisesById[card.team];
       const haystack = normalize([player.nameKo, player.name, card.season, card.label, team.city].join(' '));

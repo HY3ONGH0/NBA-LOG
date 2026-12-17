@@ -111,5 +111,34 @@
     "Epic",
     "Legendary",
     "Mythic"
+  ],
+  "economy": {
+    "startingCoin": 1500,
+    "starterCards": [
+      "doncic_2019_rookie",
+      "allen_1997_rookie",
+      "leonard_2012_rookie",
+      "green_2013_rookie",
+      "rodman_1987_rookie"
+    ],
+    "starterLineup": {
+      "PG": "doncic_2019_rookie",
+      "SG": "allen_1997_rookie",
+      "SF": "leonard_2012_rookie",
+      "PF": "green_2013_rookie",
+      "C": "rodman_1987_rookie"
+    },
+    "shardPerDuplicate": {
+      "Common": 5,
+      "Rare": 10,
+      "Epic": 25,
+      "Legendary": 60,
+      "Mythic": 150
+    },
+    "devCoinAmount": 1000
+  },
+  "highlightRarities": [
+    "Legendary",
+    "Mythic"
   ]
 }

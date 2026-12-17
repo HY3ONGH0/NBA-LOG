@@ -43,14 +43,15 @@ export function getSlotOvr(card, player, position, config) {
 
 /**
  * 라인업 평균 OVR (포지션 보정 포함). 선수가 한 명도 없으면 null.
+ * @param {(cardId: string) => object} [resolveCard] - 성장이 반영된 카드를 돌려주는 함수 (v0.65)
  * @returns {number|null}
  */
-export function getTeamOvr(lineup, data) {
+export function getTeamOvr(lineup, data, resolveCard = (cardId) => data.cardsById[cardId]) {
   const values = [];
   for (const position of data.config.positions) {
     const cardId = lineup[position];
     if (!cardId) continue;
-    const card = data.cardsById[cardId];
+    const card = resolveCard(cardId);
     const player = data.playersById[card.playerId];
     values.push(getSlotOvr(card, player, position, data.config).ovr);
   }

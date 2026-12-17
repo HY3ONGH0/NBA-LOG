@@ -2,7 +2,7 @@
 // collection.js : 컬렉션 화면 (카드 목록, 검색, 필터, 정렬)
 // =========================================
 import { el } from './dom.js';
-import { getState, getOwnedCards } from '../core/state.js';
+import { getState, getOwnedCards, getEffectiveCard } from '../core/state.js';
 import { filterCards, createDefaultFilter, SORT_OPTIONS } from '../engine/collectionFilter.js';
 import { createCardView, describeCard } from './cardView.js';
 import { openCardDetail } from './cardDetail.js';
@@ -32,7 +32,8 @@ export function renderCollection({ goTo }) {
   const ownedIds = new Set(getOwnedCards().map((card) => card.cardId));
 
   function drawGrid() {
-    const cards = filterCards(data.cards, data, filter, ownedIds);
+    // 성장이 반영된 카드로 정렬 · 표시한다 (v0.65)
+    const cards = filterCards(data.cards.map((card) => getEffectiveCard(card.cardId)), data, filter, ownedIds);
     count.textContent = `보유 ${ownedIds.size} / ${data.cards.length}장 · 지금 보이는 카드 ${cards.length}장`;
     if (!cards.length) {
       grid.replaceChildren(el('li', { className: 'collection__empty', text: '조건에 맞는 카드가 없어요. 검색어나 필터를 바꿔 보세요.' }));
@@ -42,7 +43,7 @@ export function renderCollection({ goTo }) {
       const owned = ownedIds.has(card.cardId);
       const button = createCardView(card, data, { size: 'md', tag: 'button' });
       button.setAttribute('aria-label', `${describeCard(card, data)}${owned ? '' : ', 미보유'}. 눌러서 상세 보기`);
-      button.addEventListener('click', () => openCardDetail(card.cardId, data));
+      button.addEventListener('click', () => openCardDetail(card.cardId, data, drawGrid));
       return el('li', { className: owned ? 'collection__item' : 'collection__item collection__item--missing' }, [
         button,
         owned ? null : el('span', { className: 'collection__missing pixel', text: '미보유' })

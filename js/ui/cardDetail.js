@@ -1,11 +1,12 @@
 // =========================================
-// cardDetail.js : 카드 상세 창 (능력치 막대, 포지션별 OVR, 스킬)
+// cardDetail.js : 카드 상세 창 (성장, 능력치 막대, 포지션별 OVR, 스킬)
 // 닫기: 닫기 버튼, ESC 키, 바깥 어두운 곳 클릭
 // =========================================
 import { el } from './dom.js';
 import { createCardView } from './cardView.js';
 import { getCardOvr, getSlotOvr } from '../engine/ovr.js';
-import { getState } from '../core/state.js';
+import { getState, getEffectiveCard } from '../core/state.js';
+import { createGrowthPanel } from './growthPanel.js';
 
 const FIT_TEXT = { main: '주', sub: '부', other: '그 외' };
 
@@ -13,46 +14,61 @@ const FIT_TEXT = { main: '주', sub: '부', other: '그 외' };
  * 카드 상세 창을 연다.
  * @param {string} cardId
  * @param {object} data - 게임 데이터
+ * @param {() => void} [onChange] - 카드를 성장시켰다면 창을 닫을 때 불러서 뒤 화면을 새로 그린다
  */
-export function openCardDetail(cardId, data) {
-  const card = data.cardsById[cardId];
-  const player = data.playersById[card.playerId];
-  const team = data.franchisesById[card.team];
+export function openCardDetail(cardId, data, onChange) {
   const opener = document.activeElement; // 닫으면 포커스를 돌려줄 곳
-
-  const titleId = `card-detail-title-${card.cardId}`;
+  const titleId = `card-detail-title-${cardId}`;
   const closeButton = el('button', { className: 'card-detail__close', text: '닫기 ✕', attrs: { type: 'button' } });
-
   const dialog = el('section', {
     className: 'card-detail',
     attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId }
-  }, [
-    closeButton,
-    el('div', { className: 'card-detail__left' }, [createCardView(card, data, { size: 'lg' })]),
-    el('div', { className: 'card-detail__right' }, [
-      el('p', { className: 'card-detail__kicker', text: `${card.season} · ${card.label} · ${card.rarity.toUpperCase()}` }),
-      el('h2', { className: 'card-detail__title', text: player.nameKo, attrs: { id: titleId } }),
-      el('p', { className: 'card-detail__sub', text: `${player.name} · ${team.city}` }),
-      createFacts(card, player, data),
-      el('h3', { className: 'card-detail__h', text: '포지션별 OVR (포지션 보정 포함)' }),
-      createPositionOvr(card, player, data),
-      el('h3', { className: 'card-detail__h', text: '능력치' }),
-      createStatGroups(card, data.config),
-      el('h3', { className: 'card-detail__h', text: '스킬' }),
-      createSkills(card, data),
-      createOtherSeasons(card, data, (otherId) => {
-        close();
-        openCardDetail(otherId, data);
-      }),
-      el('p', { className: 'card-detail__note', text: '스킬 효과는 v1.1부터 경기에 적용됩니다. 선수 사진은 나중에 직접 넣을 수 있게 할 예정이에요.' })
-    ])
-  ]);
+  });
+  let changed = false;
+  let message = null;
+
+  // 성장 버튼을 누르면 창 안쪽만 다시 그린다
+  function draw(focusAction) {
+    const card = getEffectiveCard(cardId);
+    const player = data.playersById[card.playerId];
+    const team = data.franchisesById[card.team];
+    dialog.replaceChildren(
+      closeButton,
+      el('div', { className: 'card-detail__left' }, [createCardView(card, data, { size: 'lg' })]),
+      el('div', { className: 'card-detail__right' }, [
+        el('p', { className: 'card-detail__kicker', text: `${card.season} · ${card.label} · ${card.rarity.toUpperCase()}` }),
+        el('h2', { className: 'card-detail__title', text: player.nameKo, attrs: { id: titleId } }),
+        el('p', { className: 'card-detail__sub', text: `${player.name} · ${team.city}` }),
+        createFacts(card, player, data),
+        createGrowthPanel(card, data, message, (actionResult) => {
+          changed = true;
+          message = actionResult;
+          draw(actionResult.action);
+        }),
+        el('h3', { className: 'card-detail__h', text: '포지션별 OVR (포지션 보정 포함)' }),
+        createPositionOvr(card, player, data),
+        el('h3', { className: 'card-detail__h', text: card.growth ? '능력치 (초록 숫자 = 성장으로 오른 양, ★ = 잠재력)' : '능력치' }),
+        createStatGroups(card, data.config),
+        el('h3', { className: 'card-detail__h', text: '스킬' }),
+        createSkills(card, data),
+        createOtherSeasons(card, data, (otherId) => {
+          close();
+          openCardDetail(otherId, data, onChange);
+        }),
+        el('p', { className: 'card-detail__note', text: '스킬 효과는 v1.1부터 경기에 적용됩니다. 선수 사진은 나중에 직접 넣을 수 있게 할 예정이에요.' })
+      ])
+    );
+    if (focusAction) dialog.querySelector(`[data-action="${focusAction}"]`)?.focus();
+  }
+
+  draw();
 
   const backdrop = el('div', { className: 'modal-backdrop' }, [dialog]);
 
   function close() {
     document.removeEventListener('keydown', onKeyDown);
     backdrop.remove();
+    if (changed && onChange) onChange();
     if (opener && document.body.contains(opener)) opener.focus();
   }
 
@@ -63,7 +79,7 @@ export function openCardDetail(cardId, data) {
     }
     // Tab 키가 창 밖으로 나가지 않게 한다
     if (event.key === 'Tab') {
-      const focusable = dialog.querySelectorAll('button');
+      const focusable = dialog.querySelectorAll('button:not(:disabled)');
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       if (event.shiftKey && document.activeElement === first) {
@@ -126,7 +142,7 @@ function createOtherSeasons(card, data, onSelect) {
         className: `other-season other-season--${other.rarity.toLowerCase()}`,
         attrs: { type: 'button' }
       }, [
-        el('span', { className: 'other-season__ovr pixel', text: String(getCardOvr(other, player, data.config)) }),
+        el('span', { className: 'other-season__ovr pixel', text: String(getCardOvr(getEffectiveCard(other.cardId), player, data.config)) }),
         el('span', { className: 'other-season__text' }, [
           el('b', { text: `${other.season} ${other.label}` }),
           el('span', { text: `${other.rarity} · 코스트 ${other.cost} · ${getOwnedText(other.cardId)}` })
@@ -153,13 +169,15 @@ function createStatGroups(card, config) {
   return el('div', { className: 'stat-groups' }, Object.entries(config.statGroups).map(([groupName, keys]) =>
     el('div', { className: 'stat-group' }, [
       el('h4', { className: 'stat-group__title', text: groupName }),
-      ...keys.map((key) => createStatRow(key, card.stats[key], config))
+      ...keys.map((key) => createStatRow(key, card.stats[key], config, card.growth))
     ])
   ));
 }
 
-function createStatRow(key, value, config) {
-  const name = config.statLabels[key] || key;
+function createStatRow(key, value, config, growth) {
+  const isPotential = Boolean(growth?.potentialOpen && growth.potentialStats.includes(key));
+  const name = (config.statLabels[key] || key) + (isPotential ? ' ★' : '');
+  const bonus = growth?.bonus[key] ?? 0;
   let fillClass = 'stat-row__fill';
   if (value >= 90) fillClass += ' stat-row__fill--elite';
   else if (value >= 80) fillClass += ' stat-row__fill--high';
@@ -169,7 +187,8 @@ function createStatRow(key, value, config) {
       className: 'stat-row__bar',
       attrs: { role: 'meter', 'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': 99, 'aria-valuenow': value }
     }, [el('span', { className: fillClass, attrs: { style: `width:${value}%` } })]),
-    el('span', { className: 'stat-row__value', text: String(value) })
+    el('span', { className: 'stat-row__value', text: String(value) }),
+    el('span', { className: 'stat-row__bonus pixel', text: bonus ? `+${bonus}` : '' })
   ]);
 }
 

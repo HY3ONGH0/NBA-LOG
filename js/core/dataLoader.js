@@ -10,7 +10,8 @@ const DATA_FILES = {
   cards: 'data/cards.json',
   skills: 'data/skills.json',
   franchises: 'data/franchises.json',
-  packs: 'data/packs.json'
+  packs: 'data/packs.json',
+  growth: 'data/growth.json'
 };
 
 /**
@@ -62,6 +63,10 @@ export async function loadGameData() {
  */
 function validateCards(data) {
   const statKeys = Object.values(data.config.statGroups).flat();
+  data.statKeys = statKeys;
+  if (data.growth.breakthroughCosts.length < data.growth.maxBreakthrough) {
+    throw new Error(`growth.json의 breakthroughCosts가 ${data.growth.maxBreakthrough}개 있어야 합니다.`);
+  }
   for (const card of data.cards) {
     const where = `cards.json의 ${card.cardId}`;
     if (!data.playersById[card.playerId]) {

@@ -32,7 +32,7 @@ export function createCandidates(state, view, redraw) {
       text: '상세',
       attrs: { type: 'button', 'aria-label': `${row.player.nameKo} 카드 상세 보기` }
     });
-    detail.addEventListener('click', () => openCardDetail(row.card.cardId, data));
+    detail.addEventListener('click', () => openCardDetail(row.card.cardId, data, redraw));
     list.append(el('li', { className: 'candidate-row' }, [createCandidateButton(row, position, view, redraw), detail]));
   }
 
@@ -50,7 +50,7 @@ export function createCandidates(state, view, redraw) {
 function costWithout(lineup, position, data) {
   let total = 0;
   for (const [p, cardId] of Object.entries(lineup)) {
-    if (p !== position && cardId) total += data.cardsById[cardId].cost;
+    if (p !== position && cardId) total += data.cardsById[cardId].cost; // 코스트는 성장해도 그대로
   }
   return total;
 }

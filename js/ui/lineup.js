@@ -2,7 +2,7 @@
 // lineup.js : 팀 편성 화면
 // =========================================
 import { el } from './dom.js';
-import { getState, setLineupSlot, confirmLineup } from '../core/state.js';
+import { getState, setLineupSlot, confirmLineup, getEffectiveCard } from '../core/state.js';
 import { validateLineup } from '../engine/lineupRules.js';
 import { getTeamOvr, getSlotOvr } from '../engine/ovr.js';
 import { createCardView, describeCard } from './cardView.js';
@@ -57,7 +57,7 @@ function createBackButton(goTo) {
 function createSummary(result, data) {
   const percent = Math.min(100, (result.totalCost / result.costLimit) * 100);
   const meterClass = result.isOverCost ? 'meter__fill meter__fill--over' : 'meter__fill';
-  const teamOvr = getTeamOvr(getState().lineup, data);
+  const teamOvr = getTeamOvr(getState().lineup, data, getEffectiveCard);
   return el('section', { className: 'lineup__summary', attrs: { 'aria-label': '라인업 요약' } }, [
     el('div', { className: 'stat-box stat-box--wide' }, [
       el('div', { className: 'stat-box__row' }, [
@@ -102,7 +102,7 @@ function createSlots(state, view, redraw) {
     let card = null;
     let slotOvr = null;
     if (cardId) {
-      card = data.cardsById[cardId];
+      card = getEffectiveCard(cardId);
       const player = data.playersById[card.playerId];
       slotOvr = getSlotOvr(card, player, position, data.config);
       pick.append(createCardView(card, data, { size: 'sm', tag: 'span' }));
@@ -128,7 +128,7 @@ function createSlots(state, view, redraw) {
         el('b', { className: 'pixel', text: String(slotOvr.ovr) })
       ]));
       const detail = el('button', { className: 'slot__action', text: '상세', attrs: { type: 'button', 'aria-label': `${position} 칸 카드 상세 보기` } });
-      detail.addEventListener('click', () => openCardDetail(card.cardId, data));
+      detail.addEventListener('click', () => openCardDetail(card.cardId, data, redraw));
       const remove = el('button', { className: 'slot__action slot__action--remove', text: '빼기', attrs: { type: 'button' } });
       remove.addEventListener('click', () => {
         setLineupSlot(position, null);

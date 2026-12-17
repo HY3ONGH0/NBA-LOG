@@ -135,7 +135,8 @@
       "Legendary": 60,
       "Mythic": 150
     },
-    "devCoinAmount": 1000
+    "devCoinAmount": 1000,
+    "devShardAmount": 500
   },
   "highlightRarities": [
     "Legendary",

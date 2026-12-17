@@ -3,6 +3,10 @@
 // =========================================
 import { loadSave, writeSave, resetSave, createCardEntry } from './save.js';
 import { rollPack, applyPackCards, canBuyPack } from '../engine/packs.js';
+import {
+  addExp, canTrain, canBreakthrough, applyBreakthrough, getBreakthroughCost, canAwaken,
+  getGrownStats, getEvolutionStage, getLevelCap, getExpToNext, isPotentialOpen, getPotentialStats
+} from '../engine/growth.js';
 
 const state = {
   data: null,            // dataLoader가 불러온 데이터
@@ -45,8 +49,36 @@ export function isOwned(cardId) {
   return Boolean(state.save.collection.cards[cardId]);
 }
 
+/** 가지고 있는 카드 (성장이 반영된 카드) */
 export function getOwnedCards() {
-  return state.data.cards.filter((card) => isOwned(card.cardId));
+  return state.data.cards.filter((card) => isOwned(card.cardId)).map((card) => getEffectiveCard(card.cardId));
+}
+
+/**
+ * 성장이 반영된 카드. (v0.65)
+ * 보유한 카드면 stats에 레벨 · 돌파 · 잠재력 · EX 보너스를 더하고 growth 정보를 붙인다.
+ * 보유하지 않은 카드는 원래 카드 그대로 (growth: null).
+ */
+export function getEffectiveCard(cardId) {
+  const { data } = state;
+  const card = data.cardsById[cardId];
+  const entry = state.save?.collection.cards[cardId];
+  if (!entry) return { ...card, growth: null };
+  const { stats, bonus } = getGrownStats(card, entry, data.growth, data.statKeys);
+  return {
+    ...card,
+    stats,
+    baseStats: card.stats,
+    growth: {
+      ...entry,
+      bonus,
+      levelCap: getLevelCap(entry, data.growth),
+      expToNext: getExpToNext(entry.level, data.growth),
+      stage: getEvolutionStage(entry, data.growth),
+      potentialOpen: isPotentialOpen(entry, data.growth),
+      potentialStats: getPotentialStats(card, data.growth, data.statKeys)
+    }
+  };
 }
 
 // ---------- 라인업 ----------
@@ -85,12 +117,65 @@ export function buyPack(packId) {
   return { ok: true, reason: '', results: applied.results };
 }
 
+// ---------- 카드 성장 (v0.65) ----------
+function updateCard(cardId, entry, shardSpent) {
+  const { collection } = state.save;
+  commit({
+    ...state.save,
+    collection: {
+      ...collection,
+      shard: collection.shard - shardSpent,
+      cards: { ...collection.cards, [cardId]: entry }
+    }
+  });
+}
+
+/** 훈련: Shard를 써서 경험치를 얻는다. */
+export function trainCard(cardId) {
+  const { growth } = state.data;
+  const entry = state.save.collection.cards[cardId];
+  const check = canTrain(entry, state.save.collection.shard, growth);
+  if (!check.ok) return check;
+  const result = addExp(entry, growth.training.exp, growth);
+  updateCard(cardId, result.entry, growth.training.shardCost);
+  return { ok: true, reason: '', levelsGained: result.levelsGained };
+}
+
+/** 한계 돌파: 중복 카드 + Shard를 써서 레벨 상한을 올린다. */
+export function breakthroughCard(cardId) {
+  const { growth } = state.data;
+  const entry = state.save.collection.cards[cardId];
+  const check = canBreakthrough(entry, state.save.collection.shard, growth);
+  if (!check.ok) return check;
+  const cost = getBreakthroughCost(entry, growth);
+  updateCard(cardId, applyBreakthrough(entry, growth), cost.shard);
+  return { ok: true, reason: '' };
+}
+
+/** EX 각성: 최대까지 키운 카드를 EX로 만든다. */
+export function awakenCard(cardId) {
+  const { growth } = state.data;
+  const entry = state.save.collection.cards[cardId];
+  const check = canAwaken(entry, state.save.collection.shard, growth);
+  if (!check.ok) return check;
+  updateCard(cardId, { ...entry, ex: true }, growth.ex.shardCost);
+  return { ok: true, reason: '' };
+}
+
 // ---------- 설정 ----------
 /** 개발 · 테스트용 코인 (게임 안 재화일 뿐, 실제 돈과 관계없음) */
 export function addDevCoin() {
   const amount = state.data.config.economy.devCoinAmount;
   const { collection } = state.save;
   commit({ ...state.save, collection: { ...collection, coin: collection.coin + amount } });
+  return amount;
+}
+
+/** 개발 · 테스트용 Shard (카드 성장 시험용) */
+export function addDevShard() {
+  const amount = state.data.config.economy.devShardAmount;
+  const { collection } = state.save;
+  commit({ ...state.save, collection: { ...collection, shard: collection.shard + amount } });
   return amount;
 }
 

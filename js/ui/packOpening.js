@@ -4,6 +4,7 @@
 // =========================================
 import { el } from './dom.js';
 import { createCardView, describeCard } from './cardView.js';
+import { getEffectiveCard } from '../core/state.js';
 
 /**
  * @param {object} pack - 연 팩
@@ -36,7 +37,7 @@ export function openPackOpening(pack, results, data) {
     if (slot.dataset.revealed) return;
     slot.dataset.revealed = 'true';
     revealed += 1;
-    const front = createCardView(card, data, { size: 'md' });
+    const front = createCardView(getEffectiveCard(card.cardId), data, { size: 'md' });
     front.setAttribute('aria-label', describeCard(card, data));
     const tag = result.isNew
       ? el('span', { className: 'opening__tag opening__tag--new pixel', text: 'NEW' })

@@ -9,13 +9,6 @@ import { buildMyTeam, buildOpponentTeam } from '../engine/teamBuilder.js';
 import { createMatch } from '../engine/match.js';
 import { createSeed } from '../core/rng.js';
 
-const STYLE_TEXT = {
-  balanced: '고르게 공격',
-  threePoint: '3점슛 위주',
-  inside: '골밑 위주',
-  star: '에이스 위주'
-};
-
 /**
  * @param {{ goTo: (screen: string) => void }} ctx
  */
@@ -55,7 +48,8 @@ export function renderMatchSelect({ goTo }) {
         el('div', { className: 'opponent__body' }, [
           el('p', { className: 'opponent__stars', text: `${'★'.repeat(teamDef.difficulty)}${'☆'.repeat(4 - teamDef.difficulty)} 난이도 ${teamDef.difficulty}` }),
           el('h2', { className: 'opponent__name pixel', text: teamDef.name }),
-          el('p', { className: 'opponent__sub', text: `${teamDef.nameKo} · 팀 OVR ${ovr} · ${STYLE_TEXT[teamDef.style] ?? teamDef.style}` }),
+          el('p', { className: 'opponent__sub', text: `${teamDef.nameKo} · 팀 OVR ${ovr}` }),
+          el('p', { className: 'opponent__ai', text: `AI 성향: ${data.match.ai.styles[teamDef.style]?.label ?? teamDef.style} · AI 실력 ${Math.round((data.match.ai.skillByDifficulty[teamDef.difficulty] ?? 0.5) * 100)}%` }),
           el('p', { className: 'opponent__roster', text: data.config.positions.map((p) => `${p} ${team.roster[p].player.nameKo}`).join(' · ') }),
           start
         ])

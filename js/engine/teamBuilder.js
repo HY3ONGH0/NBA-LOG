@@ -29,5 +29,5 @@ export function buildOpponentTeam(teamDef, data) {
     const { stats } = getGrownStats(card, growthEntry, data.growth, data.statKeys);
     roster[slot] = { slot, card: { ...card, stats }, player: data.playersById[card.playerId], stats, level: growthEntry.level };
   }
-  return { teamId: teamDef.teamId, name: teamDef.name, nameKo: teamDef.nameKo, color: teamDef.color, trim: teamDef.trim, side: 'away', style: teamDef.style, roster };
+  return { teamId: teamDef.teamId, name: teamDef.name, nameKo: teamDef.nameKo, color: teamDef.color, trim: teamDef.trim, side: 'away', style: teamDef.style, difficulty: teamDef.difficulty, roster };
 }

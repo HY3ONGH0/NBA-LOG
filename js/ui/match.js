@@ -6,10 +6,11 @@ import { el, withSubjectParticle } from './dom.js';
 import { getState, setMatch } from '../core/state.js';
 import { getActionOptions } from '../engine/probability.js';
 import { takeAction, getClockSeconds, getPeriodName, formatClock } from '../engine/match.js';
-import { playAiPossession } from '../engine/ai.js';
+import { playAiPossession, getAiProfile } from '../engine/ai.js';
 import { createCourt } from './court.js';
 import { createSprite } from './sprite.js';
 import { createMatchResult } from './matchResult.js';
+import { createBreakdown } from './probabilityPanel.js';
 
 /**
  * @param {{ goTo: (screen: string) => void }} ctx
@@ -46,6 +47,17 @@ export function renderMatch({ goTo }) {
     redraw();
   }
 
+  // 내 공격을 AI에게 맡기기 (v0.9): 같은 AI가 실력 높게, 고르게 공격
+  function assist() {
+    view.focusKey = null;
+    const before = getState().match.log.length;
+    setMatch(playAiPossession(getState().match, rules, { style: 'balanced', skill: rules.ai.assistSkill }));
+    const mine = getState().match.log.slice(before);
+    runOpponent();
+    view.opponentLog = [...mine, ...view.opponentLog];
+    redraw();
+  }
+
   function redraw() {
     const match = getState().match;
     root.replaceChildren(
@@ -54,7 +66,7 @@ export function renderMatch({ goTo }) {
         el('div', { className: 'match__main' }, [
           createCourt(match),
           createSituation(match, view),
-          match.finished ? null : createActions(match, rules, act)
+          match.finished ? null : createActions(match, rules, act, view, assist)
         ].filter(Boolean)),
         el('aside', { className: 'match__side' }, [
           createHandlerPanel(match),
@@ -76,19 +88,27 @@ export function renderMatch({ goTo }) {
   return root;
 }
 
+/** 확률과 주사위 값 (주사위가 확률보다 작으면 성공) */
+function diceText(entry) {
+  if (entry.prob === undefined) return null;
+  return el('span', { className: 'dice pixel', text: ` ${entry.prob}% · 주사위 ${entry.roll}` });
+}
+
 function optionKey(option) {
   return `${option.id}:${option.target ?? ''}`;
 }
 
 // ---------- 스코어보드 ----------
 function createScoreboard(match, rules) {
+  const awayProfile = getAiProfile(match.teams.away, rules);
+  const awaySub = `원정 · ${rules.ai.styles[awayProfile.style]?.label ?? ''} · AI 실력 ${Math.round(awayProfile.skill * 100)}%`;
   const side = (key) => {
     const team = match.teams[key];
     return el('div', { className: `scoreboard__team scoreboard__team--${key}` }, [
       el('span', { className: 'scoreboard__bar', attrs: { style: `background:${team.color}`, 'aria-hidden': 'true' } }),
       el('span', { className: 'scoreboard__names' }, [
         el('span', { className: 'scoreboard__name pixel', text: team.name }),
-        el('span', { className: 'scoreboard__sub', text: key === 'home' ? '홈 · 내 팀' : `원정 · ${team.nameKo}` })
+        el('span', { className: 'scoreboard__sub', text: key === 'home' ? '홈 · 내 팀' : awaySub })
       ]),
       el('span', { className: 'scoreboard__score pixel', text: String(match.score[key]) })
     ]);
@@ -109,8 +129,10 @@ function createScoreboard(match, rules) {
 function createSituation(match, view) {
   const lines = view.opponentLog.map((entry) => el('li', { className: `situation__line tone--${entry.tone}` }, [
     el('span', { className: 'situation__who', text: entry.side === 'home' ? '내 팀' : '상대' }),
-    entry.text
-  ]));
+    entry.text,
+    diceText(entry),
+    entry.aiReason ? el('span', { className: 'ai-reason', text: ` AI 판단: ${entry.aiReason}` }) : null
+  ].filter(Boolean)));
   const holder = match.teams.home.roster[match.ball]?.player.nameKo;
   const now = match.finished
     ? '경기가 끝났어요.'
@@ -122,8 +144,12 @@ function createSituation(match, view) {
 }
 
 // ---------- 행동 버튼 ----------
-function createActions(match, rules, act) {
+function createActions(match, rules, act, view, assist) {
   const options = getActionOptions(match, rules);
+  // 확률 근거 패널: 마우스를 올리거나 키보드로 고른 행동을 보여 준다 (처음엔 첫 번째 슛)
+  const firstEnabled = options.find((o) => !o.disabled) ?? options[0];
+  const panel = el('div', { className: 'breakdown-slot' }, [createBreakdown(firstEnabled)]);
+  const show = (option) => panel.replaceChildren(createBreakdown(option));
   const button = (option) => {
     const sub = option.disabled ? option.reason : describeOption(option);
     const b = el('button', {
@@ -140,13 +166,22 @@ function createActions(match, rules, act) {
       el('span', { className: 'action__sub', text: sub })
     ]);
     b.addEventListener('click', () => act(option));
+    b.addEventListener('mouseenter', () => show(option));
+    b.addEventListener('focus', () => show(option));
     return b;
   };
   return el('section', { className: 'actions', attrs: { 'aria-label': '행동' } }, [
     el('div', { className: 'actions__row actions__row--main' }, options.filter((o) => o.kind !== 'pass').map(button)),
     el('div', { className: 'actions__row actions__row--pass' }, options.filter((o) => o.kind === 'pass').map(button)),
-    el('p', { className: 'actions__note', text: '지금 확률은 능력치만 쓴 임시 판정이에요. 수비수 · 상황 보정은 v0.8 확률 엔진에서 들어가요.' })
+    panel,
+    createAssistButton(assist)
   ]);
+}
+
+function createAssistButton(assist) {
+  const button = el('button', { className: 'chip-button actions__assist', text: '이번 공격 AI에게 맡기기', attrs: { type: 'button', title: '기대 득점이 가장 높은 행동을 AI가 골라요' } });
+  button.addEventListener('click', assist);
+  return button;
 }
 
 function describeOption(option) {
@@ -169,7 +204,7 @@ function createHandlerPanel(match) {
       ])
     ]),
     el('p', { className: 'handler__stats', text: `오늘 ${box.pts}점 · 야투 ${box.fgm}/${box.fga} · 3점 ${box.tpm}/${box.tpa} · 어시스트 ${box.ast}` }),
-    el('p', { className: 'handler__soon', text: '체력 · Confidence · Clutch는 v1.3~v1.5에서 추가돼요.' })
+    el('p', { className: 'handler__soon', text: `경기 시드 #${match.seed} · 체력 · Confidence · Clutch는 v1.3~v1.5에서 추가돼요.` })
   ]);
 }
 
@@ -180,7 +215,7 @@ function createLog(match) {
     el('h2', { className: 'match-log__title', text: '경기 기록' }),
     el('ol', { className: 'match-log__list' }, recent.map((entry) => el('li', { className: `match-log__item tone--${entry.tone} side--${entry.side}` }, [
       el('span', { className: 'match-log__time pixel', text: `${entry.period} ${entry.clock}` }),
-      el('span', { text: entry.text })
+      el('span', {}, [entry.text, diceText(entry)].filter(Boolean))
     ])))
   ]);
 }

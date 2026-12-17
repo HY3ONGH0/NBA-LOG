@@ -10,7 +10,10 @@ const DATA_FILES = {
   cards: 'data/cards.json',
   skills: 'data/skills.json',
   franchises: 'data/franchises.json',
-  packs: 'data/packs.json'
+  packs: 'data/packs.json',
+  growth: 'data/growth.json',
+  teams: 'data/teams.json',
+  match: 'data/match.json'
 };
 
 /**
@@ -53,6 +56,7 @@ export async function loadGameData() {
 
   validateCards(data);
   validatePacks(data);
+  validateTeams(data);
   return data;
 }
 
@@ -62,6 +66,10 @@ export async function loadGameData() {
  */
 function validateCards(data) {
   const statKeys = Object.values(data.config.statGroups).flat();
+  data.statKeys = statKeys;
+  if (data.growth.breakthroughCosts.length < data.growth.maxBreakthrough) {
+    throw new Error(`growth.json의 breakthroughCosts가 ${data.growth.maxBreakthrough}개 있어야 합니다.`);
+  }
   for (const card of data.cards) {
     const where = `cards.json의 ${card.cardId}`;
     if (!data.playersById[card.playerId]) {
@@ -106,6 +114,18 @@ function validatePacks(data) {
   for (const cardId of data.config.economy.starterCards) {
     if (!data.cardsById[cardId]) {
       throw new Error(`config.json의 시작 카드(${cardId})가 cards.json에 없습니다.`);
+    }
+  }
+}
+
+/** 상대 팀의 카드가 모두 있는지, 다섯 포지션이 다 채워졌는지 검사한다. */
+function validateTeams(data) {
+  for (const team of data.teams) {
+    for (const position of data.config.positions) {
+      const entry = team.roster[position];
+      if (!entry || !data.cardsById[entry.cardId]) {
+        throw new Error(`teams.json의 ${team.teamId} 팀 ${position} 카드(${entry?.cardId})가 없습니다.`);
+      }
     }
   }
 }

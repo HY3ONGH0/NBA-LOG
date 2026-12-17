@@ -9,9 +9,11 @@ import { renderLineup } from './ui/lineup.js';
 import { renderCollection } from './ui/collection.js';
 import { renderShop } from './ui/shop.js';
 import { renderSettings } from './ui/settings.js';
+import { renderMatchSelect } from './ui/matchSelect.js';
+import { renderMatch } from './ui/match.js';
 
 // 현재 게임 버전 (화면 왼쪽 위에 표시)
-const GAME_VERSION = 'v0.6';
+const GAME_VERSION = 'v0.9';
 
 // 화면 이름 → 화면을 만드는 함수. 새 화면을 만들면 여기에 한 줄 추가한다.
 const SCREENS = {
@@ -19,7 +21,9 @@ const SCREENS = {
   lineup: renderLineup,
   collection: renderCollection,
   shop: renderShop,
-  settings: renderSettings
+  settings: renderSettings,
+  matchSelect: renderMatchSelect,
+  match: renderMatch
 };
 
 const app = document.getElementById('app');

@@ -2,7 +2,7 @@
 // settings.js : 설정 화면 (저장 정보, 저장 초기화, 개발용 코인)
 // =========================================
 import { el } from './dom.js';
-import { getState, resetAllData, addDevCoin } from '../core/state.js';
+import { getState, resetAllData, addDevCoin, addDevShard } from '../core/state.js';
 import { SAVE_KEY } from '../core/save.js';
 
 /**
@@ -40,8 +40,8 @@ export function renderSettings({ goTo, version }) {
           createResetControls(view, redraw)
         ]),
         createSection('개발 · 테스트용', [
-          el('p', { className: 'settings__note', text: `팩 개봉을 시험해 보기 위한 버튼이에요. 게임 안 Coin만 늘어나며 실제 돈과는 관계없어요. (경기 보상은 v0.7부터)` }),
-          createDevCoinButton(data, view, redraw)
+          el('p', { className: 'settings__note', text: `팩 개봉 · 카드 성장을 시험해 보기 위한 버튼이에요. 게임 안 재화만 늘어나며 실제 돈과는 관계없어요. (경기 보상은 v0.7부터)` }),
+          el('div', { className: 'settings__buttons' }, [createDevCoinButton(data, view, redraw), createDevShardButton(data, view, redraw)])
         ]),
         view.message ? el('p', { className: 'settings__message', text: view.message, attrs: { role: 'status' } }) : null
       ].filter(Boolean))
@@ -100,6 +100,17 @@ function createDevCoinButton(data, view, redraw) {
   button.addEventListener('click', () => {
     addDevCoin();
     view.message = `테스트 Coin ${amount}을 받았어요.`;
+    redraw();
+  });
+  return button;
+}
+
+function createDevShardButton(data, view, redraw) {
+  const amount = data.config.economy.devShardAmount;
+  const button = el('button', { className: 'chip-button', text: `테스트 Shard +${amount}`, attrs: { type: 'button' } });
+  button.addEventListener('click', () => {
+    addDevShard();
+    view.message = `테스트 Shard ${amount}을 받았어요.`;
     redraw();
   });
   return button;

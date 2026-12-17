@@ -1,0 +1,152 @@
+{
+  "periods": 4,
+  "possessionsPerTeamPerPeriod": 4,
+  "overtimePossessionsPerTeam": 2,
+  "periodSeconds": 720,
+  "overtimeSeconds": 300,
+  "maxActions": 3,
+  "points": {
+    "three": 3,
+    "mid": 2,
+    "layup": 2,
+    "dunk": 2
+  },
+  "myTeam": {
+    "name": "MY TEAM",
+    "nameKo": "내 팀",
+    "color": "#FF8A3D",
+    "trim": "#1A0E05"
+  },
+  "rebound": {
+    "offensiveBase": 28,
+    "min": 10,
+    "max": 45,
+    "factor": 0.5,
+    "maxOffensivePerPossession": 2
+  },
+  "probability": {
+    "statCenter": 75,
+    "actions": {
+      "three": {
+        "label": "3점슛",
+        "stat": "THREE",
+        "base": 35,
+        "perPoint": 0.45,
+        "defense": "PER_DEF",
+        "defenseFactor": 0.25
+      },
+      "mid": {
+        "label": "미드레인지",
+        "stat": "MID",
+        "base": 42,
+        "perPoint": 0.45,
+        "defense": "PER_DEF",
+        "defenseFactor": 0.25
+      },
+      "layup": {
+        "label": "레이업",
+        "stat": "LAYUP",
+        "base": 55,
+        "perPoint": 0.4,
+        "defense": "RIM",
+        "defenseFactor": 0.3
+      },
+      "dunk": {
+        "label": "덩크",
+        "stat": "DUNK",
+        "base": 64,
+        "perPoint": 0.4,
+        "defense": "RIM",
+        "defenseFactor": 0.3,
+        "minStat": 60
+      },
+      "drive": {
+        "label": "돌파",
+        "stat": [
+          "HANDLE",
+          "SPEED"
+        ],
+        "base": 55,
+        "perPoint": 0.5,
+        "defense": "PER_DEF",
+        "defenseFactor": 0.4
+      },
+      "pass": {
+        "label": "패스",
+        "stat": "PASS",
+        "base": 88,
+        "perPoint": 0.2,
+        "defense": "STEAL",
+        "defenseFactor": 0.2
+      }
+    },
+    "positionFit": {
+      "main": 0,
+      "sub": -2,
+      "other": -6
+    },
+    "catchAndShoot": 4,
+    "driveFinish": 6,
+    "lastActionPressure": -3,
+    "modifierLimit": 25,
+    "min": 5,
+    "max": 95
+  },
+  "ai": {
+    "lookahead": 2,
+    "skillByDifficulty": {
+      "1": 0.5,
+      "2": 0.7,
+      "3": 0.85,
+      "4": 0.95
+    },
+    "assistSkill": 0.9,
+    "styles": {
+      "balanced": {
+        "label": "고르게 공격",
+        "weights": {
+          "three": 1,
+          "mid": 1,
+          "drive": 1,
+          "layup": 1,
+          "dunk": 1,
+          "pass": 1
+        }
+      },
+      "threePoint": {
+        "label": "3점슛 위주",
+        "weights": {
+          "three": 1.25,
+          "mid": 0.95,
+          "drive": 0.9,
+          "layup": 1,
+          "dunk": 1,
+          "pass": 1.05
+        }
+      },
+      "inside": {
+        "label": "골밑 위주",
+        "weights": {
+          "three": 0.8,
+          "mid": 0.95,
+          "drive": 1.2,
+          "layup": 1.1,
+          "dunk": 1.15,
+          "pass": 1
+        }
+      },
+      "star": {
+        "label": "에이스 위주",
+        "weights": {
+          "three": 1,
+          "mid": 1.1,
+          "drive": 1.1,
+          "layup": 1,
+          "dunk": 1,
+          "pass": 0.9
+        },
+        "starBonus": 1.15
+      }
+    }
+  }
+}

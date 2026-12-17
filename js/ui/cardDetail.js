@@ -5,6 +5,7 @@
 import { el } from './dom.js';
 import { createCardView } from './cardView.js';
 import { getCardOvr, getSlotOvr } from '../engine/ovr.js';
+import { getState } from '../core/state.js';
 
 const FIT_TEXT = { main: '주', sub: '부', other: '그 외' };
 
@@ -39,6 +40,10 @@ export function openCardDetail(cardId, data) {
       createStatGroups(card, data.config),
       el('h3', { className: 'card-detail__h', text: '스킬' }),
       createSkills(card, data),
+      createOtherSeasons(card, data, (otherId) => {
+        close();
+        openCardDetail(otherId, data);
+      }),
       el('p', { className: 'card-detail__note', text: '스킬 효과는 v1.1부터 경기에 적용됩니다. 선수 사진은 나중에 직접 넣을 수 있게 할 예정이에요.' })
     ])
   ]);
@@ -88,7 +93,8 @@ function createFacts(card, player, data) {
     ['OVR', String(getCardOvr(card, player, data.config))],
     ['코스트', String(card.cost)],
     ['포지션', positions],
-    ['희귀도', card.rarity]
+    ['희귀도', card.rarity],
+    ['보유', getOwnedText(card.cardId)]
   ];
   return el('div', { className: 'card-detail__facts' }, facts.map(([label, value]) =>
     el('div', { className: 'fact' }, [
@@ -96,6 +102,40 @@ function createFacts(card, player, data) {
       el('span', { className: 'fact__value', text: value })
     ])
   ));
+}
+
+/** 보유 여부와 중복 수 */
+function getOwnedText(cardId) {
+  const entry = getState().save?.collection.cards[cardId];
+  if (!entry) return '미보유';
+  return entry.dupes ? `보유 · 중복 ${entry.dupes}` : '보유';
+}
+
+/**
+ * 같은 선수의 다른 시즌 카드 목록 (v0.6). 누르면 그 카드 상세로 바뀐다.
+ * 라인업에는 같은 선수의 카드를 한 장만 넣을 수 있다.
+ */
+function createOtherSeasons(card, data, onSelect) {
+  const others = data.cards.filter((other) => other.playerId === card.playerId && other.cardId !== card.cardId);
+  if (!others.length) return el('span', { attrs: { hidden: true } });
+  const player = data.playersById[card.playerId];
+  return el('section', { className: 'other-seasons' }, [
+    el('h3', { className: 'card-detail__h', text: `${player.nameKo}의 다른 시즌 카드 (라인업에는 한 장만)` }),
+    el('ul', { className: 'other-seasons__list' }, others.map((other) => {
+      const button = el('button', {
+        className: `other-season other-season--${other.rarity.toLowerCase()}`,
+        attrs: { type: 'button' }
+      }, [
+        el('span', { className: 'other-season__ovr pixel', text: String(getCardOvr(other, player, data.config)) }),
+        el('span', { className: 'other-season__text' }, [
+          el('b', { text: `${other.season} ${other.label}` }),
+          el('span', { text: `${other.rarity} · 코스트 ${other.cost} · ${getOwnedText(other.cardId)}` })
+        ])
+      ]);
+      button.addEventListener('click', () => onSelect(other.cardId));
+      return el('li', {}, [button]);
+    }))
+  ]);
 }
 
 function createPositionOvr(card, player, data) {

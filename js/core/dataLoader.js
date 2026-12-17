@@ -1,6 +1,7 @@
 // =========================================
 // dataLoader.js : data 폴더의 JSON 파일을 불러온다.
 // =========================================
+import { getPackPool } from '../engine/packs.js';
 
 // 불러올 파일 목록. 새 데이터 파일이 생기면 여기에 추가한다.
 const DATA_FILES = {
@@ -85,12 +86,21 @@ function validateCards(data) {
   }
 }
 
-/** 팩 확률 합이 100인지, 시작 카드가 실제로 있는지 검사한다. */
+/**
+ * 팩 확률 합이 100인지, 확률이 있는 희귀도의 카드가 팩에 실제로 있는지,
+ * 시작 카드가 실제로 있는지 검사한다. (화면에 보이는 확률 = 실제 확률이 되도록)
+ */
 function validatePacks(data) {
   for (const pack of data.packs) {
     const total = Object.values(pack.rates).reduce((sum, rate) => sum + rate, 0);
     if (Math.abs(total - 100) > 0.001) {
       throw new Error(`packs.json의 ${pack.packId} 확률 합이 ${total}입니다. 100이 되어야 합니다.`);
+    }
+    const pool = getPackPool(pack, data.cards);
+    for (const [rarity, rate] of Object.entries(pack.rates)) {
+      if (rate > 0 && !pool.some((card) => card.rarity === rarity)) {
+        throw new Error(`packs.json의 ${pack.packId}에 ${rarity} 확률(${rate}%)이 있지만 나올 수 있는 ${rarity} 카드가 없습니다.`);
+      }
     }
   }
   for (const cardId of data.config.economy.starterCards) {

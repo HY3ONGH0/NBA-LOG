@@ -56,8 +56,11 @@ export async function loadGameData() {
   data.franchisesById = indexBy(data.franchises, 'teamId');
 
   validateCards(data);
+  validateSkills(data);
   validatePacks(data);
   validateTeams(data);
+  // 경기 엔진은 규칙(match.json)만 받으므로, 스킬 정의를 규칙에 붙여 준다 (v1.1)
+  data.match.skills = data.skillsById;
   return data;
 }
 
@@ -115,6 +118,27 @@ function validatePacks(data) {
   for (const cardId of data.config.economy.starterCards) {
     if (!data.cardsById[cardId]) {
       throw new Error(`config.json의 시작 카드(${cardId})가 cards.json에 없습니다.`);
+    }
+  }
+}
+
+// 스킬 해석기(js/engine/skills.js)가 아는 효과 종류
+const SKILL_EFFECTS = ['prob', 'tightResist', 'assist', 'team', 'defense', 'block', 'blockResist', 'rebound', 'andOne', 'freeThrow', 'stop'];
+const SKILL_ACTIONS = ['three', 'mid', 'layup', 'dunk', 'drive', 'pass', 'shot', 'play'];
+
+/** skills.json의 조건 + 효과가 해석기가 아는 모양인지 검사한다 (v1.1) */
+function validateSkills(data) {
+  for (const skill of data.skills) {
+    const where = `skills.json의 ${skill.skillId}`;
+    if (!['passive', 'active'].includes(skill.type)) throw new Error(`${where}의 type(${skill.type})은 passive 또는 active여야 합니다.`);
+    if (skill.type === 'active' && (!(skill.uses > 0) || !['offense', 'defense'].includes(skill.side))) {
+      throw new Error(`${where}: 액티브 스킬은 uses(1 이상)와 side(offense · defense)가 있어야 합니다.`);
+    }
+    for (const effect of skill.effects ?? []) {
+      if (!SKILL_EFFECTS.includes(effect.type)) throw new Error(`${where}의 효과 종류(${effect.type})를 모릅니다.`);
+      if (typeof effect.value !== 'number') throw new Error(`${where}의 ${effect.type} 효과에 숫자 value가 없습니다.`);
+      const unknown = (effect.actions ?? []).find((id) => !SKILL_ACTIONS.includes(id));
+      if (unknown) throw new Error(`${where}의 행동(${unknown})을 모릅니다.`);
     }
   }
 }

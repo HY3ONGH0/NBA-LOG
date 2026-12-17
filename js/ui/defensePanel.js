@@ -5,6 +5,7 @@
 import { el, withSubjectParticle } from './dom.js';
 import { evaluateDefenses } from '../engine/ai.js';
 import { findStar, leftOpenSlot } from '../engine/defense.js';
+import { createSkillRow } from './skillPanel.js';
 
 const ACTION_NAMES = { three: '3점', mid: '미드', layup: '레이업', dunk: '덩크', drive: '돌파', pass: '패스' };
 
@@ -50,8 +51,9 @@ export function createDefensePanel(match, rules, defend, view) {
       `${withSubjectParticle(holder)} 공을 잡았어요. 수비 작전을 고르세요. 숫자는 상대의 예상 득점(낮을수록 좋은 수비)이에요.`
     ]),
     el('div', { className: 'actions__row actions__row--defense' }, buttons),
+    createSkillRow(match, rules, 'defense', view.onSkill), // 수비 스킬 (v1.1): 수비 작전보다 먼저
     info
-  ]);
+  ].filter(Boolean));
 }
 
 /** 작전 효과를 짧게: '돌파 -8 · 레이업 -7 · 밖 오픈↑' (행동 보정이 없으면 전술 보정을 같은 숫자끼리 묶어서) */

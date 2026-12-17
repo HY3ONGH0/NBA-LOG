@@ -13,7 +13,9 @@ import { getActionOptions } from './probability.js';
 import { takeAction } from './match.js';
 import { projectSuccess } from './possession.js';
 import { schemeIds, findStar, applySchemeShift } from './defense.js';
-import { canCallTimeout } from './flow.js';
+import { canCallTimeout, isClutch } from './flow.js';
+import { activeSkillOptions } from './skills.js';
+import { areaOf } from './movement.js';
 
 /**
  * AI가 행동 하나를 고른다.
@@ -132,10 +134,34 @@ export function prepareAiTurn(match, rules, aiSides = ['home', 'away']) {
   for (const side of [current.offense, defense]) {
     if (aiSides.includes(side) && wantsTimeout(current, rules, side)) push({ id: 'timeout', target: side });
   }
+  // 액티브 스킬 (v1.1): 공격 시작 때 쓰는 스킬 (수비 팀은 수비 작전보다 먼저)
+  for (const side of [current.offense, defense]) {
+    if (!aiSides.includes(side)) continue;
+    const choice = chooseAiSkill(current, rules, side);
+    if (choice) push(choice);
+  }
   if (!current.scheme && aiSides.includes(defense)) {
     push({ id: 'defense', target: chooseAiDefense(current, rules, getAiProfile(current.teams[defense], rules)) });
   }
   return { match: current, steps };
+}
+
+/**
+ * AI 액티브 스킬 (v1.1): 지금 쓸 수 있는 스킬이 있으면 클러치 타임엔 항상, 아니면 정해진 쿼터부터 가끔 쓴다.
+ * 공을 잡아야 쓰는 스킬(Step-Back)은 점프슛을 던질 수 있는 자리(3점 · 미드)에서만.
+ * @returns {{ id:'skill', target:string, side:string, slot:string }|null}
+ */
+export function chooseAiSkill(match, rules, side, onlyWithBall = false) {
+  const policy = rules.ai.skillUse;
+  if (!policy) return null;
+  for (const option of activeSkillOptions(match, rules, side)) {
+    if (!option.usable || (onlyWithBall && !option.skill.withBall)) continue;
+    if (option.skill.withBall && !['three', 'mid'].includes(areaOf(match, rules, option.slot))) continue;
+    const rng = createRng(hashSeed(match.seed, 'aiSkill', match.possessionNo, match.actionNo, option.slot, option.skill.skillId));
+    const want = isClutch(match, rules) || (match.period >= policy.minPeriod && rng.next() * 100 < policy.chance);
+    if (want) return { id: 'skill', target: option.skill.skillId, side, slot: option.slot };
+  }
+  return null;
 }
 
 /** 팀 정보로 AI 성향을 만든다 */
@@ -159,6 +185,14 @@ export function playAiPossessionSteps(match, rules, profile = getAiProfile(match
   const steps = [...prepared.steps];
   let current = prepared.match;
   while (!current.finished && current.offense === side && current.possessionNo === possession && steps.length < 24) {
+    // 공을 잡은 선수의 액티브 스킬 (v1.1, AI가 맡은 팀만)
+    const skillChoice = aiSides.includes(side) ? chooseAiSkill(current, rules, side, true) : null;
+    if (skillChoice) {
+      const before = current;
+      current = takeAction(current, skillChoice, rules);
+      steps.push({ before, after: current, entries: current.log.slice(before.log.length) });
+      continue;
+    }
     const before = current;
     const start = current.log.length;
     const choice = chooseAiAction(current, rules, profile);

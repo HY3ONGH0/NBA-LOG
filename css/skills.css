@@ -1,0 +1,95 @@
+/* =========================================
+   skills.css : 스킬 (v1.1)
+   확률 근거 칩 · 액티브 스킬 버튼 · 스킬 꼬리표 · 코트 위 ✦ · 발동 배너 · 카드 상세의 스킬 종류
+   ========================================= */
+
+/* ----- 확률 근거: 스킬 ----- */
+.chip-b.chip-b--skill { background: #241a3d; color: #c9a7ff; }
+.chip-b.chip-b--skill.is-minus { background: #2a1630; color: #ff9ad1; }
+
+/* ----- 액티브 스킬 줄 ----- */
+.actions__row--skill {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.action--skill {
+  flex: 0 1 220px;
+  min-height: 52px;
+  border-color: #4b3a7a;
+}
+
+.action--skill:not(:disabled) { border-color: #b388ff; box-shadow: 3px 3px 0 #000, 0 0 10px rgba(179, 136, 255, 0.3); }
+.action--skill .action__name { color: #d9c2ff; font-size: 13px; }
+.action--skill .action__pct { font-size: 16px; }
+.action--skill .action__sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.action--skill.is-on { border-color: #d9c2ff; background: #241a3d; opacity: 1; }
+
+/* ----- 공 가진 선수: 스킬 꼬리표 ----- */
+.skill-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 3px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skill-tag {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 0 6px;
+  border: 1px solid #4b3a7a;
+  background: #17122a;
+  color: #c9a7ff;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.skill-tag__kind { color: var(--text-muted); font-size: 10px; }
+.skill-tag--active { border-color: #b388ff; }
+.skill-tag.is-on { background: #3a2766; color: #fff; box-shadow: 0 0 8px rgba(179, 136, 255, 0.5); }
+.skill-tag.is-on .skill-tag__kind { color: #e8dcff; }
+
+/* ----- 코트: 스킬 사용 중인 선수 ----- */
+.token__skill {
+  position: absolute;
+  top: 2px;
+  right: -16px;
+  color: #d9c2ff;
+  font-size: 14px;
+  line-height: 1;
+  text-shadow: 0 0 6px #b388ff, 1px 1px 0 #000;
+  pointer-events: none;
+}
+
+.token--skill .token__shadow { box-shadow: 0 0 12px 3px rgba(179, 136, 255, 0.7); }
+
+/* ----- 연출 ----- */
+.fx-banner--skill { color: #d9c2ff; text-shadow: 0 0 12px #7c4dff, 3px 3px 0 #000; }
+.fx-float--skill { color: #e4d4ff; font-family: var(--font-body); font-size: 15px; font-weight: 800; white-space: nowrap; text-shadow: 0 0 8px #7c4dff, 1px 1px 0 #000; }
+
+/* ----- 카드 상세: 스킬 종류 ----- */
+.skill__type {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--line, #333);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  vertical-align: middle;
+}
+
+.skill__type--active { border-color: #b388ff; color: #d9c2ff; }
+.skill__later { margin: 4px 0 0; color: var(--text-muted); font-size: 12px; font-style: italic; }
+
+/* 세로 화면 · 좁은 창: 스킬 버튼은 한 줄 (이름 · 횟수만), '스킬' 글자는 숨김 */
+@media (max-width: 900px), (max-aspect-ratio: 5/4) {
+  .actions__row--skill .actions__label { display: none; }
+  .action--skill { flex: 1 1 160px; min-height: 34px; flex-direction: row; align-items: center; justify-content: space-between; padding-top: 4px; padding-bottom: 4px; }
+  .action--skill .action__sub { display: none; }
+}

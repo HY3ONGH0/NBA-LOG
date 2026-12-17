@@ -172,7 +172,9 @@
         "starBonus": 1.15
       }
     },
-    "defenseNearBest": 1.05
+    "defenseNearBest": 1.05,
+    "_skillUse": "v1.1 AI 액티브 스킬: 클러치면 항상, 아니면 minPeriod 쿼터부터 공격마다 chance% 확률로 쓴다",
+    "skillUse": { "chance": 40, "minPeriod": 2 }
   },
   "court": {
     "_설명": "코트 위 자리. x · y는 화면 좌표(%), area: three(3점 라인 밖) · mid(자유투 라인 근처) · post(골밑 옆) · rim(림 바로 앞)",
@@ -717,5 +719,7 @@
       "bonus": 0,
       "label": "타이밍 없음"
     }
-  }
+  },
+  "_skillScale": "v1.1 카드 희귀도별 스킬 세기 배수 (같은 스킬도 Common 카드는 약하고 Mythic 카드는 강하다)",
+  "skillScale": { "Common": 0.6, "Rare": 0.8, "Epic": 0.9, "Legendary": 1, "Mythic": 1.15 }
 }

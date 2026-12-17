@@ -11,6 +11,7 @@ import { applySuccess, resolveRebound, endPossession, setUpPossession } from './
 import { addLog } from './matchClock.js';
 import { schemeIds, applySchemeShift } from './defense.js';
 import { recordScore, recordShot, isHot, rollAndOne, rollBlock, isLastPossession, canCallTimeout, applyTimeout } from './flow.js';
+import { blockSkills, finishSkills, applySkillUse } from './skills.js';
 
 // 화면 코드가 예전처럼 match.js에서 가져다 쓸 수 있게
 export { getPeriodLength, getClockSeconds, getPeriodName, formatClock } from './matchClock.js';
@@ -52,6 +53,9 @@ export function createMatch(teams, rules, seed) {
     streaks: {},           // 선수별 연속 슛 성공 (핫핸드)
     timeouts: { home: rules.flow.timeouts, away: rules.flow.timeouts },
     fastBreak: null,       // 속공이면 { slot }
+    activeSkills: [],      // 이번 공격에 켠 액티브 스킬 [{ side, slot, skillId }] (v1.1 skills.js)
+    skillUses: {},         // 액티브 스킬을 쓴 횟수 { home: { 'PG:step_back': 1 } }
+    surge: null,           // 수비 성공 뒤 기세 스킬 (Intensity)
     score: { home: 0, away: 0 },
     box,
     log: [],
@@ -71,7 +75,7 @@ export function createMatch(teams, rules, seed) {
  */
 export function takeAction(match, choice, rules) {
   if (match.finished) return match;
-  if (choice.id === 'defense' || choice.id === 'timeout') return takeSpecial(match, choice, rules);
+  if (choice.id === 'defense' || choice.id === 'timeout' || choice.id === 'skill') return takeSpecial(match, choice, rules);
   const option = getActionOptions(match, rules).find((o) => o.id === choice.id && (o.target ?? null) === (choice.target ?? null));
   if (!option || option.disabled) throw new Error(`할 수 없는 행동입니다: ${choice.id}`);
 
@@ -96,12 +100,17 @@ export function takeAction(match, choice, rules) {
   const actor = next.ball;
   const dice = { prob, roll: Math.floor(roll) }; // 기록에 남겨 누구나 확인할 수 있게
   next.lastEvent = { option, success, ...dice, side };
+  // 이번 행동에 힘을 보탠 스킬 이름 (화면 연출 · 기록용, v1.1)
+  const skills = [...new Set(option.breakdown.filter((m) => m.kind === 'skill' && m.value > 0).map((m) => m.skill))];
+  const skillText = skills.length ? ` [${skills.join(' · ')}]` : '';
+  const withSkills = (event) => (skills.length ? { ...event, skills } : event);
 
   if (option.kind === 'pass') {
     if (success) {
       applySuccess(next, rules, option);
+      next.lastPassFast = Boolean(match.fastBreak); // 속공 중 패스였나 (Showtime)
       const moved = moveOffBall(next, rules, moveRng);
-      addLog(next, rules, `${name} → ${team.roster[option.target].player.nameKo} 패스`, 'info', dice, { kind: 'pass', actor, target: option.target, success: true, moved });
+      addLog(next, rules, `${name} → ${team.roster[option.target].player.nameKo} 패스${skillText}`, 'info', dice, withSkills({ kind: 'pass', actor, target: option.target, success: true, moved }));
     } else {
       next.box[side][next.ball].tov += 1;
       addStat(next.box[defSide], option.target, 'stl');
@@ -116,7 +125,7 @@ export function takeAction(match, choice, rules) {
       applySuccess(next, rules, option);
       const moved = moveOffBall(next, rules, moveRng);
       applyCollapse(next, rules, moveRng); // 수비가 골밑으로 몰리면 밖이 빈다
-      addLog(next, rules, `${name} 돌파 성공 · 골밑 진입`, 'info', dice, { kind: 'drive', actor, success: true, moved });
+      addLog(next, rules, `${name} 돌파 성공 · 골밑 진입${skillText}`, 'info', dice, withSkills({ kind: 'drive', actor, success: true, moved }));
     } else {
       next.box[side][next.ball].tov += 1;
       addStat(next.box[defSide], actor, 'stl');
@@ -134,7 +143,7 @@ export function takeAction(match, choice, rules) {
     if (success) {
       applySuccess(next, rules, option);
       const moved = moveOffBall(next, rules, moveRng, [partner, actor]);
-      addLog(next, rules, `${tactic.label} (${who}) · ${tactic.success.text}`, 'info', dice, { ...event, moved });
+      addLog(next, rules, `${tactic.label} (${who}) · ${tactic.success.text}${skillText}`, 'info', dice, withSkills({ ...event, moved }));
       return next;
     }
     const turnover = applyPlayFail(next, rules, option);
@@ -153,7 +162,7 @@ export function takeAction(match, choice, rules) {
   }
 
   // 슛 (inPaint: 골밑에서 쏜 슛인지 — 애니메이션 시작 위치)
-  const shotEvent = { kind: 'shot', action: option.id, actor, points: option.points, inPaint: match.inPaint };
+  const shotEvent = withSkills({ kind: 'shot', action: option.id, actor, points: option.points, inPaint: match.inPaint });
   const stat = next.box[side][next.ball];
   stat.fga += 1;
   if (option.id === 'three') stat.tpa += 1;
@@ -166,7 +175,7 @@ export function takeAction(match, choice, rules) {
     next.score[side] += option.points;
     recordScore(next, side, option.points);
     recordShot(next, side, actor, true);
-    let text = `${name} ${option.label} 성공 +${option.points}${timingText}`;
+    let text = `${name} ${option.label} 성공 +${option.points}${timingText}${skillText}`;
     if (next.lastPasser) {
       next.box[side][next.lastPasser].ast += 1;
       text += ` (${team.roster[next.lastPasser].player.nameKo} 어시스트)`;
@@ -174,7 +183,7 @@ export function takeAction(match, choice, rules) {
     // 버저비터: 쿼터 마지막 공격에서 넣은 슛 / 핫핸드: 이번 슛으로 연속 성공이 쌓였다
     const extra = { buzzer: isLastPossession(next, rules), hot: isHot(next, rules, side, actor) };
     addLog(next, rules, `${text} · ${next.score.home}-${next.score.away}`, 'good', dice, { ...shotEvent, success: true, ...extra });
-    const andOne = option.id === 'layup' || option.id === 'dunk' ? rollAndOne(next, rules, rng, actor) : null;
+    const andOne = option.id === 'layup' || option.id === 'dunk' ? rollAndOne(next, rules, rng, actor, finishSkills(match, rules, actor)) : null;
     if (andOne) {
       if (andOne.made) {
         stat.pts += 1;
@@ -188,17 +197,19 @@ export function takeAction(match, choice, rules) {
   }
 
   recordShot(next, side, actor, false);
-  addLog(next, rules, `${name} ${option.label} 실패${timingText}`, 'miss', dice, { ...shotEvent, success: false });
-  const blocker = rollBlock(next, rules, rng, option.id);
+  addLog(next, rules, `${name} ${option.label} 실패${timingText}${skillText}`, 'miss', dice, { ...shotEvent, success: false });
+  const blockExtra = blockSkills(match, rules, option.id); // 블록 스킬 (v1.1): 속공이었는지는 행동 전 상태로 본다
+  const blocker = rollBlock(next, rules, rng, option.id, blockExtra);
   if (blocker) {
     addStat(next.box[defSide], blocker, 'blk');
-    addLog(next, rules, `${next.teams[defSide].roster[blocker].player.nameKo} 블록!`, 'bad', null, { kind: 'block', side: defSide, actor: blocker, shooter: actor });
+    const blockSkill = blockExtra.bonus[blocker]?.skill;
+    addLog(next, rules, `${next.teams[defSide].roster[blocker].player.nameKo} 블록!${blockSkill ? ` [${blockSkill}]` : ''}`, 'bad', null, { kind: 'block', side: defSide, actor: blocker, shooter: actor, ...(blockSkill ? { skills: [blockSkill] } : {}) });
   }
   resolveRebound(next, rules, rng);
   return next;
 }
 
-/** 수비 작전 고르기 · 작전 타임 (공격이 시작될 때, 주사위 없음) (v1.07) */
+/** 수비 작전 고르기 · 작전 타임 (v1.07) · 액티브 스킬 (v1.1) — 주사위 없음 */
 function takeSpecial(match, choice, rules) {
   const next = cloneMatch(match);
   if (!next.spots || !Object.keys(next.spots).length) applyFormation(next, rules);
@@ -212,6 +223,12 @@ function takeSpecial(match, choice, rules) {
       const defense = side_of(next.offense);
       addLog(next, rules, `${teamName(defense)} 수비 작전: ${scheme.label}`, 'info', null, { kind: 'scheme', scheme: choice.target, label: scheme.label, defense });
     }
+  } else if (choice.id === 'skill') {
+    const used = applySkillUse(next, rules, choice.side, choice.slot, choice.target);
+    const starText = used.star ? ` · ${next.teams[next.offense].roster[used.star].player.nameKo} 전담 마크` : '';
+    addLog(next, rules, `${used.member.player.nameKo} 스킬 발동: ${used.skill.name}!${starText}`, 'info', null, { kind: 'skill', side: choice.side, actor: choice.slot, skill: used.skill.name, player: used.member.player.nameKo, star: used.star, starName: used.star ? next.teams[next.offense].roster[used.star].player.nameKo : null });
+    next.choices.push({ id: 'skill', target: choice.target, side: choice.side, slot: choice.slot });
+    return next;
   } else {
     const side = choice.target;
     if (!canCallTimeout(next, rules, side)) throw new Error('작전 타임을 부를 수 없습니다');

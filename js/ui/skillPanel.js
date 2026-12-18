@@ -6,6 +6,8 @@
 // =========================================
 import { el } from './dom.js';
 import { activeSkillOptions, skillsOf, isSkillActive, skillUsesLeft } from '../engine/skills.js';
+import { synergiesOf } from '../engine/synergy.js';
+import { createSynergyTags } from './synergyPanel.js';
 
 /**
  * 액티브 스킬 버튼 줄. 보여 줄 스킬이 없으면 null
@@ -41,12 +43,13 @@ export function createSkillRow(match, rules, mode, onUse) {
   ]);
 }
 
-/** 선수 한 명의 스킬 꼬리표 (경기 화면 '공 가진 선수' 칸) */
+/** 선수 한 명의 스킬 · 시너지(v1.2) 꼬리표 (경기 화면 '공 가진 선수' 칸) */
 export function createSkillTags(match, rules, side, slot) {
   const member = match.teams[side].roster[slot];
   const skills = skillsOf(member, rules);
-  if (!skills.length) return null;
-  return el('ul', { className: 'skill-tags', attrs: { 'aria-label': '스킬' } }, skills.map((skill) => {
+  const synergyTags = createSynergyTags(synergiesOf(match, rules, side), slot);
+  if (!skills.length && !synergyTags.length) return null;
+  return el('ul', { className: 'skill-tags', attrs: { 'aria-label': '스킬 · 시너지' } }, [...skills.map((skill) => {
     const active = skill.type === 'active';
     const on = active && isSkillActive(match, side, slot, skill.skillId);
     const kind = active ? `액티브 ${skillUsesLeft(match, side, slot, skill)}/${skill.uses}` : '패시브';
@@ -54,5 +57,5 @@ export function createSkillTags(match, rules, side, slot) {
       el('b', { text: `✦ ${skill.name}` }),
       el('span', { className: 'skill-tag__kind', text: on ? '사용 중' : kind })
     ]);
-  }));
+  }), ...synergyTags]);
 }

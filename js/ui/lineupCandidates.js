@@ -6,6 +6,7 @@ import { getState, setLineupSlot, getOwnedCards } from '../core/state.js';
 import { getPositionFit, previewPlacement } from '../engine/lineupRules.js';
 import { getSlotOvr } from '../engine/ovr.js';
 import { openCardDetail } from './cardDetail.js';
+import { synergyGain } from './synergyPanel.js';
 
 export const FIT_TEXT = { main: '주 포지션', sub: '부 포지션', other: '그 외 포지션' };
 const FIT_ORDER = { main: 0, sub: 1, other: 2 };
@@ -20,7 +21,10 @@ export function createCandidates(state, view, redraw) {
     const fit = getPositionFit(player, position);
     const preview = previewPlacement(lineup, position, card.cardId, data);
     const slotOvr = getSlotOvr(card, player, position, data.config).ovr;
-    return { card, player, fit, preview, slotOvr, isCurrent: lineup[position] === card.cardId };
+    const isCurrent = lineup[position] === card.cardId;
+    // 이 칸에 넣으면 새로 켜지는 시너지 (v1.2)
+    const gain = isCurrent || preview.blocked ? [] : synergyGain(lineup, position, card.cardId, data);
+    return { card, player, fit, preview, slotOvr, isCurrent, gain };
   });
   // 주 포지션 → 부 포지션 → 그 외, 같은 그룹은 이 칸 OVR 높은 순
   rows.sort((a, b) => FIT_ORDER[a.fit] - FIT_ORDER[b.fit] || b.slotOvr - a.slotOvr || b.card.cost - a.card.cost);
@@ -56,7 +60,7 @@ function costWithout(lineup, position, data) {
 }
 
 function createCandidateButton(row, position, view, redraw) {
-  const { card, player, fit, preview, slotOvr, isCurrent } = row;
+  const { card, player, fit, preview, slotOvr, isCurrent, gain } = row;
   let noteClass = 'candidate__note';
   if (preview.blocked || preview.warning) noteClass += ' candidate__note--warn';
 
@@ -71,8 +75,9 @@ function createCandidateButton(row, position, view, redraw) {
     el('span', { className: 'candidate__info' }, [
       el('span', { className: 'candidate__name', text: player.nameKo }),
       el('span', { className: 'candidate__meta', text: `${card.season} ${card.label} · ${player.positions.main}${player.positions.sub.length ? '/' + player.positions.sub.join('/') : ''}` }),
-      el('span', { className: noteClass, text: isCurrent ? '지금 이 칸에 있어요' : preview.note })
-    ]),
+      el('span', { className: noteClass, text: isCurrent ? '지금 이 칸에 있어요' : preview.note }),
+      gain.length ? el('span', { className: 'candidate__synergy', text: `⚭ ${gain.join(' · ')}` }) : null
+    ].filter(Boolean)),
     el('span', { className: 'candidate__side' }, [
       el('span', { className: 'candidate__cost num', text: `C${card.cost}` }),
       el('span', { className: `fit-tag fit-tag--${fit}`, text: FIT_TEXT[fit] })

@@ -9,6 +9,8 @@ import { el } from './dom.js';
 import { getState, setMatch, setSetting } from '../core/state.js';
 import { takeAction } from '../engine/match.js';
 import { playAiPossessionSteps, prepareAiTurn, chooseAiDefense } from '../engine/ai.js';
+import { chooseAiSubs } from '../engine/bench.js';
+import { createBenchDialog } from './benchPanel.js';
 import { createCourt } from './court.js';
 import { createMatchResult } from './matchResult.js';
 import { createAnimator } from './courtAnimation.js';
@@ -50,6 +52,16 @@ export function renderMatch({ goTo }) {
     onAssist: () => assist(),
     onTimeout: () => timeout(),
     onSkill: (option) => useSkill(option),
+    // 벤치 · 교체 (v1.3)
+    benchOpen: false,
+    benchPick: null,
+    onBench: (open) => {
+      view.benchOpen = open;
+      if (!open) view.benchPick = null;
+      if (!view.playing) redraw(view.shown);
+    },
+    onSub: (slot, index) => substitute(slot, index),
+    onAutoSub: (on) => setSetting('autoSub', on),
     shown: null          // 지금 화면에 그려진 경기 상태 (재생 중에는 중간 상태)
   };
 
@@ -68,15 +80,27 @@ export function renderMatch({ goTo }) {
   function advance(match) {
     const steps = [];
     let current = match;
+    // 자동 교체 (v1.3, 설정에서 끄지 않았으면): 내 팀도 AI가 지친 선수를 바꿔 준다
+    const subSides = getState().save.settings.autoSub !== false ? ['home', 'away'] : ['away'];
     while (!current.finished) {
       if (current.offense === 'home') {
-        const prepared = prepareAiTurn(current, rules, ['away']);
+        const prepared = prepareAiTurn(current, rules, ['away'], subSides);
         steps.push(...prepared.steps);
         current = prepared.match;
         break;
       }
-      if (!current.scheme) break;
-      const result = playAiPossessionSteps(current, rules, undefined, ['away']);
+      if (!current.scheme) {
+        // 상대 공격 시작: 내가 수비 작전을 고르기 전에 내 팀 자동 교체
+        if (subSides.includes('home') && current.actionsUsed === 0) {
+          for (const choice of chooseAiSubs(current, rules, 'home')) {
+            const before = current;
+            current = takeAction(current, choice, rules);
+            steps.push({ before, after: current, entries: current.log.slice(before.log.length) });
+          }
+        }
+        break;
+      }
+      const result = playAiPossessionSteps(current, rules, undefined, ['away'], subSides);
       steps.push(...result.steps);
       current = result.match;
     }
@@ -135,6 +159,13 @@ export function renderMatch({ goTo }) {
     proceed(getState().match, { id: 'skill', target: option.skill.skillId, side: 'home', slot: option.slot });
   }
 
+  /** 교체 (v1.3): 주사위 없이 바로, 내 차례는 그대로 이어진다 */
+  function substitute(slot, index) {
+    if (view.playing || !slot) return;
+    view.benchPick = null;
+    proceed(getState().match, { id: 'sub', side: 'home', target: slot, bench: index });
+  }
+
   // 내 공격 · 내 수비를 AI에게 맡기기 (v0.9, 수비 v1.07)
   function assist() {
     if (view.playing || view.meter) return;
@@ -144,7 +175,8 @@ export function renderMatch({ goTo }) {
       defend(chooseAiDefense(before, rules, { skill: rules.ai.assistSkill }));
       return;
     }
-    const mine = playAiPossessionSteps(before, rules, { style: 'balanced', skill: rules.ai.assistSkill }, ['away']);
+    const subSides = getState().save.settings.autoSub !== false ? ['home', 'away'] : ['away'];
+    const mine = playAiPossessionSteps(before, rules, { style: 'balanced', skill: rules.ai.assistSkill }, ['away'], subSides);
     const rest = advance(mine.match);
     commitAndPlay(before, [...mine.steps, ...rest.steps], rest.match);
   }
@@ -202,6 +234,10 @@ export function renderMatch({ goTo }) {
         ])
       ])
     );
+    if (view.benchOpen && !final.finished && !view.playing) {
+      root.append(createBenchDialog(final, rules, view));
+      root.querySelector('.bench-dialog .sub-row:not(:disabled)')?.focus();
+    }
     if (final.finished && !view.playing) {
       root.append(createMatchResult(final, data, { goTo }));
     } else if (view.focusKey && !view.playing && !view.meter) {

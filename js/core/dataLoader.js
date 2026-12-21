@@ -127,7 +127,7 @@ function validatePacks(data) {
 }
 
 // 스킬 해석기(js/engine/skills.js)가 아는 효과 종류
-const SKILL_EFFECTS = ['prob', 'tightResist', 'assist', 'team', 'defense', 'block', 'blockResist', 'rebound', 'andOne', 'freeThrow', 'stop'];
+const SKILL_EFFECTS = ['prob', 'tightResist', 'assist', 'team', 'defense', 'block', 'blockResist', 'rebound', 'andOne', 'freeThrow', 'stop', 'fatigueResist'];
 const SKILL_ACTIONS = ['three', 'mid', 'layup', 'dunk', 'drive', 'pass', 'shot', 'play'];
 
 /** skills.json의 조건 + 효과가 해석기가 아는 모양인지 검사한다 (v1.1) */
@@ -173,6 +173,12 @@ function validateTeams(data) {
       if (!entry || !data.cardsById[entry.cardId]) {
         throw new Error(`teams.json의 ${team.teamId} 팀 ${position} 카드(${entry?.cardId})가 없습니다.`);
       }
+    }
+    // 벤치 (v1.3): 최대 벤치 칸 수까지, 카드가 있어야 한다
+    const bench = team.bench ?? [];
+    if (bench.length > (data.config.benchSlots ?? []).length) throw new Error(`teams.json의 ${team.teamId} 팀 벤치가 너무 많습니다.`);
+    for (const entry of bench) {
+      if (!data.cardsById[entry.cardId]) throw new Error(`teams.json의 ${team.teamId} 팀 벤치 카드(${entry.cardId})가 없습니다.`);
     }
   }
 }

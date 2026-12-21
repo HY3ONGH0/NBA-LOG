@@ -4,10 +4,10 @@
 import { el } from './dom.js';
 import { getState, setLineupSlot, confirmLineup, getEffectiveCard } from '../core/state.js';
 import { validateLineup } from '../engine/lineupRules.js';
-import { getTeamOvr, getSlotOvr } from '../engine/ovr.js';
+import { getTeamOvr, getSlotOvr, getCardOvr } from '../engine/ovr.js';
 import { createCardView, describeCard } from './cardView.js';
 import { openCardDetail } from './cardDetail.js';
-import { createCandidates, FIT_TEXT } from './lineupCandidates.js';
+import { createCandidates, FIT_TEXT, slotName } from './lineupCandidates.js';
 import { createSynergyPanel } from './synergyPanel.js';
 
 /**
@@ -37,9 +37,10 @@ export function renderLineup({ goTo }) {
       el('div', { className: 'lineup__main' }, [
         createSummary(result, state.data),
         createSlots(state, view, redraw),
+        createBench(state, view, redraw), // 벤치 3칸 (v1.3)
         createSynergyPanel(state.lineup, state.data), // 시너지 · 팀 케미 (v1.2)
         createRules(state.data.config)
-      ]),
+      ].filter(Boolean)),
       createCandidates(state, view, redraw),
       createStatusBar(state, result, view, redraw)
     );
@@ -70,9 +71,9 @@ function createSummary(result, data) {
         el('div', { className: meterClass, attrs: { style: `width:${percent}%` } })
       ])
     ]),
-    el('div', { className: 'stat-box' }, [
-      el('span', { className: 'stat-box__label', text: '배치' }),
-      el('span', { className: 'stat-box__value num', text: `${result.filled} / ${result.slots}` })
+    el('div', { className: 'stat-box', attrs: { title: '주전 · 벤치 (벤치는 비워 둬도 돼요)' } }, [
+      el('span', { className: 'stat-box__label', text: '배치 · 벤치' }),
+      el('span', { className: 'stat-box__value num', text: `${result.filled}/${result.slots} · ${result.benchFilled}/${result.benchSlots}` })
     ]),
     el('div', { className: 'stat-box', attrs: { title: '포지션 보정이 들어간 평균' } }, [
       el('span', { className: 'stat-box__label', text: '팀 평균 OVR' }),
@@ -143,6 +144,47 @@ function createSlots(state, view, redraw) {
     list.append(slot);
   }
   return list;
+}
+
+// ---------- 벤치 3칸 (v1.3) ----------
+function createBench(state, view, redraw) {
+  const { data, lineup } = state;
+  const keys = data.config.benchSlots ?? [];
+  if (!keys.length) return null;
+  const items = keys.map((key) => {
+    const cardId = lineup[key];
+    const selected = view.selected === key;
+    const card = cardId ? getEffectiveCard(cardId) : null;
+    const player = card ? data.playersById[card.playerId] : null;
+    const pick = el('button', {
+      className: `bench-slot${selected ? ' bench-slot--selected' : ''}${card ? '' : ' bench-slot--empty'}`,
+      attrs: { type: 'button', 'aria-pressed': String(selected), 'aria-label': `${slotName(data.config, key)}: ${card ? describeCard(card, data) : '비어 있음'}` }
+    }, card
+      ? [
+          el('span', { className: 'bench-slot__ovr num', text: String(getCardOvr(card, player, data.config)) }),
+          el('span', { className: 'bench-slot__name', text: player.nameKo }),
+          el('span', { className: 'bench-slot__meta num', text: `${player.positions.main} · C${card.cost}` })
+        ]
+      : [el('span', { className: 'bench-slot__name', text: `+ ${slotName(data.config, key)}` })]);
+    pick.addEventListener('click', () => {
+      view.selected = key;
+      view.message = '';
+      redraw();
+    });
+    if (!card) return el('li', {}, [pick]);
+    const remove = el('button', { className: 'bench-slot__remove', text: '×', attrs: { type: 'button', 'aria-label': `${slotName(data.config, key)} 비우기` } });
+    remove.addEventListener('click', () => {
+      setLineupSlot(key, null);
+      view.selected = key;
+      view.message = `${slotName(data.config, key)} 칸을 비웠어요.`;
+      redraw();
+    });
+    return el('li', { className: 'bench-slot__item' }, [pick, remove]);
+  });
+  return el('section', { className: 'bench', attrs: { 'aria-label': '벤치' } }, [
+    el('span', { className: 'bench__title', text: '벤치', attrs: { title: '경기 중 지친 주전과 교체해요. 코스트는 함께 계산돼요.' } }),
+    el('ul', { className: 'bench__list' }, items)
+  ]);
 }
 
 function fitLabel(fit, config) {

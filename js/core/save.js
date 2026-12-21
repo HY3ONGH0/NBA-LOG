@@ -15,7 +15,7 @@ export function setActiveSaveKey(key) {
 export function getActiveSaveKey() {
   return activeKey;
 }
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /**
  * 버전별 변환 함수. 저장 구조가 바뀌면 여기에 한 단계씩 추가한다.
@@ -23,8 +23,35 @@ export const SAVE_VERSION = 2;
  */
 const MIGRATIONS = {
   // v1.0: 경기 전적이 생겼다
-  2: (save) => ({ ...save, records: createRecords() })
+  2: (save) => ({ ...save, records: createRecords() }),
+  // v1.3: 라인업에 벤치 칸(B1~B3)이 생겼다. 기본 벤치 카드(config.economy.starterBench)를 없으면 지급하고 벤치에 앉힌다
+  3: (save, config, data) => migrateBench(save, config, data)
 };
+
+function migrateBench(save, config, data) {
+  const cards = { ...(save.collection?.cards ?? {}) };
+  const keys = config?.benchSlots ?? ['B1', 'B2', 'B3'];
+  const lineup = { ...(save.lineup ?? {}) };
+  const used = new Set(Object.values(lineup).filter(Boolean));
+  // 코스트 제한을 넘기면 벤치에 앉히지 않는다 (카드는 지급)
+  // 같은 선수(다른 시즌 카드)가 이미 있어도 앉히지 않는다
+  const costOf = (cardId) => data?.cardsById?.[cardId]?.cost ?? 0;
+  const playerOf = (cardId) => data?.cardsById?.[cardId]?.playerId ?? cardId;
+  const players = new Set([...used].map(playerOf));
+  let total = [...used].reduce((sum, cardId) => sum + costOf(cardId), 0);
+  const limit = config?.teamCostLimit ?? Infinity;
+  (config?.economy?.starterBench ?? []).forEach((cardId, index) => {
+    if (!cards[cardId]) cards[cardId] = createCardEntry();
+    const key = keys[index];
+    if (!key || lineup[key] || used.has(cardId) || players.has(playerOf(cardId)) || total + costOf(cardId) > limit) return;
+    lineup[key] = cardId;
+    used.add(cardId);
+    players.add(playerOf(cardId));
+    total += costOf(cardId);
+  });
+  for (const key of keys) lineup[key] ??= null;
+  return { ...save, collection: { ...(save.collection ?? {}), cards }, lineup };
+}
 
 /** 경기 전적 (v1.0). started: 시작한 경기 수 (경기 시드에 쓴다) */
 export function createRecords() {
@@ -42,7 +69,7 @@ export function createNewSave(config) {
   const cards = {};
   for (const cardId of economy.starterCards) cards[cardId] = createCardEntry();
   const lineup = {};
-  for (const position of positions) lineup[position] = economy.starterLineup[position] ?? null;
+  for (const position of [...positions, ...(config.benchSlots ?? [])]) lineup[position] = economy.starterLineup[position] ?? null;
 
   return {
     saveVersion: SAVE_VERSION,
@@ -75,7 +102,7 @@ export function loadSave(config, data) {
 
   try {
     const parsed = JSON.parse(raw);
-    const save = normalizeSave(migrateSave(parsed), config, data);
+    const save = normalizeSave(migrateSave(parsed, config, data), config, data);
     writeSave(save);
     return { save, notice: null };
   } catch (error) {
@@ -95,7 +122,7 @@ export function loadSave(config, data) {
  * 옛 버전 저장 데이터를 지금 버전으로 바꾼다.
  * @throws 저장 데이터 모양이 아니거나, 지금 게임보다 새 버전이면 오류
  */
-export function migrateSave(save) {
+export function migrateSave(save, config = null, data = null) {
   if (!save || typeof save !== 'object' || typeof save.saveVersion !== 'number') {
     throw new Error('saveVersion이 없는 데이터');
   }
@@ -107,7 +134,7 @@ export function migrateSave(save) {
     const nextVersion = current.saveVersion + 1;
     const step = MIGRATIONS[nextVersion];
     if (!step) throw new Error(`${nextVersion}버전 변환 방법이 없음`);
-    current = { ...step(current), saveVersion: nextVersion };
+    current = { ...step(current, config, data), saveVersion: nextVersion };
   }
   return current;
 }
@@ -129,7 +156,7 @@ export function normalizeSave(save, config, data) {
   collection.packsOpened = toCount(collection.packsOpened);
 
   const lineup = {};
-  for (const position of config.positions) {
+  for (const position of [...config.positions, ...(config.benchSlots ?? [])]) {
     const cardId = save.lineup?.[position] ?? null;
     lineup[position] = cardId && cards[cardId] ? cardId : null;
   }

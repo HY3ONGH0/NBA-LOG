@@ -54,7 +54,7 @@ export function renderHelp({ goTo }) {
         '액티브 스킬은 경기당 횟수가 정해져 있고, 행동 버튼 아래 "스킬" 줄에서 직접 써요. 쓴 공격 동안만 켜지고 주사위나 행동 횟수를 쓰지 않아요.',
         '공격 스킬: Step-Back(공을 잡은 선수, 오픈 +1과 점프슛 UP) · The King(팀 전체 슛 UP). 수비 스킬: Lockdown(상대 공격이 시작될 때, 수비 작전을 고르기 전에 써서 상대 에이스 전담 마크).',
         '스킬이 힘을 보태면 코트에 ✦ 이름이 떠오르고, 기록에 [스킬 이름]이 붙어요. 상대 AI도 스킬을 써요.',
-        '체력 · Confidence와 이어진 효과(Mamba Mentality의 체력, The King의 Confidence)는 그 시스템이 생기는 v1.3 · v1.4에서 추가돼요 (준비 중).'
+        'Mamba Mentality는 체력이 낮아도 집중력을 유지해서 피로 보정이 줄어요. The King의 Confidence 효과는 Confidence가 생기는 v1.4에서 추가돼요 (준비 중).'
       ]
     },
     {
@@ -68,7 +68,18 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '6. 상대 팀과 AI',
+      title: '6. 체력 · 벤치 · 교체',
+      lines: [
+        `선수마다 체력이 ${match.stamina.start}에서 시작해요. 코트에 있으면 공격 한 번마다 조금씩, 공을 잡고 행동하면 더 지쳐요 (덩크 · 돌파가 가장 힘들어요).`,
+        `체력 구간: ${match.stamina.tiers.map((t) => `${t.min}+ ${t.label}${t.penalty ? ` ${t.penalty}%` : ''}`).join(' · ')}. 지치면 슛 · 돌파 · 전술 확률이 내려가고, 지친 수비수를 상대하면 공격이 쉬워져요. STAMINA 능력치가 높은 선수는 덜 지치고 덜 흔들려요.`,
+        '코트 위 선수 이름표 아래 막대가 체력이에요 (초록 → 노랑 → 주황 → 빨강). 확률 근거에는 주황색 칩으로 나와요.',
+        `팀 편성에서 벤치(B1~B3)에 선수를 넣을 수 있어요. 코스트는 주전과 함께 계산돼요. 처음 시작하면 벤치 카드 3장(커리 · 톰프슨 · 던컨 신인 시절)을 받아요. 벤치 선수는 공격 한 번마다 +${match.stamina.benchRecoverPerPossession}씩 회복해요.`,
+        '경기 중 "벤치 · 교체" 버튼으로 바꿔요. 공격 · 수비가 시작될 때(첫 행동 전)만 바꿀 수 있어요. 자동 교체를 켜 두면 지친 선수를 AI가 바꿔 주고, 쉬던 주전은 회복하면 다시 들어가요.',
+        `쿼터가 끝나면 +${match.stamina.periodRecover}, 하프타임엔 +${match.stamina.halftimeRecover}, 작전 타임을 부르면 코트 위 선수가 +${match.stamina.timeoutRecover} 회복해요. 상대 팀도 벤치가 있어서 지치면 교체해요.`
+      ]
+    },
+    {
+      title: '7. 상대 팀과 AI',
       lines: [
         '난이도가 높을수록 상대 선수 레벨이 높고, AI가 기대 득점이 높은 행동을 더 정확하게 골라요.',
         '팀마다 성향이 달라요: 고르게 공격 · 3점슛 위주 · 골밑 위주 · 에이스 위주.',
@@ -76,16 +87,16 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '7. 보상과 성장',
+      title: '8. 보상과 성장',
       lines: [
         `이기면 난이도에 따라 ${rewards.coin['1'].win}~${rewards.coin['4'].win} Coin, 져도 ${rewards.coin['1'].loss}~${rewards.coin['4'].loss} Coin을 받아요. Shard도 함께 받아요.`,
         `팀마다 처음 이기면 첫 승 보너스 +${rewards.firstWinBonus.coin} Coin · +${rewards.firstWinBonus.shard} Shard!`,
-        `경기에 나간 카드 다섯 장은 경험치를 받아요 (승리 ${rewards.exp.win} · 패배 ${rewards.exp.loss}, MVP는 +${rewards.exp.mvpBonus}).`,
+        `경기에 나간 카드(교체로 뛴 벤치 선수 포함)는 경험치를 받아요 (승리 ${rewards.exp.win} · 패배 ${rewards.exp.loss}, MVP는 +${rewards.exp.mvpBonus}).`,
         '"같은 시드로 연습"은 같은 주사위로 다시 해 보는 연습 경기라 보상이 없어요. 경기 도중 그만두면 기록 · 보상이 없어요.'
       ]
     },
     {
-      title: '8. 카드 모으기',
+      title: '9. 카드 모으기',
       lines: [
         '팩 상점에서 Coin으로 팩을 열어 카드를 모아요. 이미 가진 카드가 나오면 Shard와 중복 카드가 쌓여요.',
         '카드 상세에서 Shard로 훈련하고, 중복 카드로 한계 돌파를 하면 카드가 HOLO → PRISM → EX로 화려해져요.',

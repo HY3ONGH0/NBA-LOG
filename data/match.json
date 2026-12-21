@@ -720,6 +720,31 @@
       "label": "타이밍 없음"
     }
   },
+  "stamina": {
+    "_설명": "체력 (v1.3). 0~100, 시작 100. drain = 코트 위 선수가 공격 한 번(공격 · 수비 모두)마다 잃는 체력, actionCost = 공 가진 선수가 행동할 때 더 잃는 체력. 선수 STAMINA가 높을수록 덜 지치고(drainFactor) 피로 보정도 작다(penaltyFactor). 숫자는 확률 %p.",
+    "start": 100,
+    "drainPerPossession": 2.6,
+    "actionCost": { "pass": 0.3, "three": 0.8, "mid": 0.8, "layup": 1.2, "dunk": 2, "drive": 1.5, "play": 1.2 },
+    "statCenter": 75,
+    "drainFactor": 0.012,
+    "penaltyFactor": 0.015,
+    "scaleMin": 0.6,
+    "scaleMax": 1.4,
+    "benchRecoverPerPossession": 3,
+    "periodRecover": 6,
+    "halftimeRecover": 12,
+    "timeoutRecover": 6,
+    "tiers": [
+      { "min": 80, "label": "정상", "penalty": 0, "tone": "fresh" },
+      { "min": 60, "label": "경미한 피로", "penalty": -2, "tone": "light" },
+      { "min": 40, "label": "피로", "penalty": -4, "tone": "tired" },
+      { "min": 20, "label": "심한 피로", "penalty": -7, "tone": "heavy" },
+      { "min": 0, "label": "탈진", "penalty": -11, "tone": "empty" }
+    ],
+    "playShare": 0.6,
+    "defenseShare": 0.6,
+    "ai": { "_설명": "AI 교체: 체력이 subOutBelow 아래면 subInAbove 이상인 벤치 선수와 바꾸고, 쉬던 원래 주전이 subInAbove 이상 회복했고 지금 선수보다 returnGap 이상 체력이 많으면 다시 넣는다 (방금 내가 바꾼 교체를 바로 되돌리지 않게). 한 번에 maxPerTurn명까지.", "subOutBelow": 58, "subInAbove": 80, "returnGap": 15, "maxPerTurn": 2 }
+  },
   "_skillScale": "v1.1 카드 희귀도별 스킬 세기 배수 (같은 스킬도 Common 카드는 약하고 Mythic 카드는 강하다)",
   "skillScale": { "Common": 0.6, "Rare": 0.8, "Epic": 0.9, "Legendary": 1, "Mythic": 1.15 }
 }

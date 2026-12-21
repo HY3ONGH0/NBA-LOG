@@ -5,6 +5,7 @@ import { el } from './dom.js';
 import { getState, getEffectiveCard, setMatch, startMatch, startPracticeMatch, finishMatch } from '../core/state.js';
 import { buildMyTeam, buildOpponentTeam } from '../engine/teamBuilder.js';
 import { createBoxScore } from './boxScore.js';
+import { playedLines } from '../engine/bench.js';
 
 /**
  * @param {object} match - 끝난 경기
@@ -23,7 +24,7 @@ export function createMatchResult(match, data, { goTo }) {
   // 같은 시드로 다시: 같은 행동을 고르면 똑같은 경기가 나온다 (v0.8). 연습 경기라 보상 없음 (v1.0)
   const replay = el('button', { className: 'chip-button', text: `같은 시드로 연습 (#${match.seed})`, attrs: { type: 'button', title: '같은 행동을 고르면 똑같은 경기가 나와요. 보상은 없어요.' } });
   replay.addEventListener('click', () => {
-    startPracticeMatch(match.teams, match.seed);
+    startPracticeMatch(match.startTeams ?? match.teams, match.seed);
     goTo('match');
   });
   const select = el('button', { className: 'chip-button', text: '상대 고르기', attrs: { type: 'button' } });
@@ -37,7 +38,9 @@ export function createMatchResult(match, data, { goTo }) {
     goTo('mainMenu');
   });
 
-  const mvpMember = match.teams.home.roster[reward.mvp.slot];
+  const lines = playedLines(match, 'home'); // 뛴 선수 모두 (벤치에서 들어간 선수 포함, v1.3)
+  const mvpLine = lines.find((l) => l.key === reward.mvp.slot) ?? lines[0];
+  const mvpMember = mvpLine.member;
   const dialog = el('section', {
     className: `result ${won ? 'result--win' : 'result--loss'}`,
     attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': '경기 결과' }
@@ -46,8 +49,8 @@ export function createMatchResult(match, data, { goTo }) {
     el('h2', { className: 'result__title', text: won ? '승리!' : '패배' }),
     el('p', { className: 'result__score num', text: `${match.score.home} : ${match.score.away}` }),
     el('p', { className: 'result__teams', text: `${match.teams.home.name} vs ${match.teams.away.name}` }),
-    el('p', { className: 'result__mvp', text: `MVP ${mvpMember.player.nameKo} · ${describeLine(match.box.home[reward.mvp.slot])}` }),
-    createRewardPanel(reward, match, data),
+    el('p', { className: 'result__mvp', text: `MVP ${mvpMember.player.nameKo} · ${describeLine(mvpLine.line)}` }),
+    createRewardPanel(reward, lines, data),
     createBoxScore(match, 'home', reward.mvp.slot),
     el('details', { className: 'result__away' }, [
       el('summary', { text: '상대 팀 기록 보기' }),
@@ -65,7 +68,7 @@ function describeLine(stat) {
 }
 
 /** 보상: Coin · Shard · 첫 승 보너스 · 카드 경험치 / 연습 경기 안내 */
-function createRewardPanel(reward, match, data) {
+function createRewardPanel(reward, lines, data) {
   if (reward.practice) {
     return el('div', { className: 'reward reward--practice' }, [
       el('p', { className: 'reward__title', text: '연습 경기' }),
@@ -74,12 +77,13 @@ function createRewardPanel(reward, match, data) {
   }
   const { records } = getState().save;
   const expLines = reward.exp.map((gain) => {
-    const name = match.teams.home.roster[gain.slot].player.nameKo;
+    const line = lines.find((l) => l.key === gain.slot);
+    const name = line?.member.player.nameKo ?? '';
     const detail = gain.levelsGained > 0
       ? `LV ${gain.level} (+${gain.levelsGained}) 레벨 업!`
       : gain.amount > gain.wasted ? `LV ${gain.level}` : `LV ${gain.level} · 레벨 상한`;
     return el('li', { className: gain.levelsGained > 0 ? 'reward__exp reward__exp--up' : 'reward__exp' }, [
-      el('span', { text: `${gain.slot} ${name}` }),
+      el('span', { text: `${line?.bench ? '벤치' : gain.slot} ${name}` }),
       el('span', { text: `+${gain.amount - gain.wasted} EXP · ${detail}` })
     ]);
   });
@@ -96,7 +100,8 @@ function createRewardPanel(reward, match, data) {
 
 /** 끝난 경기의 내 팀을 지금 카드 상태(방금 오른 레벨 포함)로 다시 만든다 */
 function rebuildHome(match, data) {
-  const lineup = {};
-  for (const [slot, member] of Object.entries(match.teams.home.roster)) lineup[slot] = member.card.cardId;
+  // 처음 라인업 (v1.3: 교체로 칸 주인이 바뀌었어도 경기 전 라인업 · 벤치 그대로)
+  const lineup = { ...(match.teams.home.lineup ?? {}) };
+  if (!match.teams.home.lineup) for (const [slot, member] of Object.entries(match.teams.home.roster)) lineup[slot] = member.card.cardId;
   return buildMyTeam(lineup, getEffectiveCard, data, data.match);
 }

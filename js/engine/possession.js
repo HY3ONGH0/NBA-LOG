@@ -12,6 +12,7 @@ import { applyFastBreakLayout, rollFastBreak } from './flow.js';
 import { getPeriodLength, getPeriodName, addLog } from './matchClock.js';
 import { clamp } from './probability.js';
 import { reboundSkills, stopSurge } from './skills.js';
+import { drainPossession, recoverPeriod } from './stamina.js';
 
 /** 공격 시작: 기본 대형으로 서고, 공 없는 선수들이 한 번 움직인다 (v1.06) */
 export function setUpPossession(match, rules) {
@@ -106,6 +107,7 @@ function averageStat(team, key) {
  * @param {{ slot: string, rng: object }|null} steal - 스틸 · 수비 리바운드로 끝났으면 공을 잡은 선수 (속공 확인용, v1.07)
  */
 export function endPossession(match, rules, steal = null) {
+  drainPossession(match, rules); // 코트 위는 지치고 벤치는 쉰다 (v1.3)
   match.possessionNo += 1;
   match.periodPossessions += 1;
   match.offense = match.offense === 'home' ? 'away' : 'home';
@@ -144,6 +146,7 @@ export function endPossession(match, rules, steal = null) {
     return;
   }
   const label = getPeriodName(match, rules);
+  recoverPeriod(match, rules, match.period === rules.periods / 2); // 쿼터 사이 휴식 · 하프타임 (v1.3)
   match.period += 1;
   match.periodPossessions = 0;
   // 홀수 쿼터는 홈, 짝수 쿼터는 원정이 먼저 공격

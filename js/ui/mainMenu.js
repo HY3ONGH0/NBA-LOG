@@ -36,6 +36,7 @@ const ROADMAP = [
   { version: 'v1.1', title: '스킬: 패시브 · 액티브' },
   { version: 'v1.2', title: '시너지 · 팀 케미' },
   { version: 'v1.3', title: '체력 · 벤치 · 교체' },
+  { version: 'v1.4', title: 'Confidence · Momentum · 핫/콜드 핸드' },
   { version: 'v2.0', title: '로그라이크 런' }
 ];
 

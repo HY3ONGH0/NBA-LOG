@@ -28,7 +28,8 @@
         "cardId": "rodman_1987_rookie",
         "level": 5
       }
-    }
+    },
+    "bench": [{ "cardId": "curry_2010_rookie", "level": 1 }, { "cardId": "bryant_1997_rookie", "level": 1 }, { "cardId": "embiid_2018_allstar", "level": 1 }]
   },
   {
     "teamId": "harbor",
@@ -59,7 +60,8 @@
         "cardId": "duncan_1998_rookie",
         "level": 2
       }
-    }
+    },
+    "bench": [{ "cardId": "allen_1997_rookie", "level": 3 }, { "cardId": "green_2013_rookie", "level": 3 }, { "cardId": "embiid_2018_allstar", "level": 2 }]
   },
   {
     "teamId": "ironwood",
@@ -90,7 +92,8 @@
         "cardId": "oneal_1993_rookie",
         "level": 1
       }
-    }
+    },
+    "bench": [{ "cardId": "curry_2010_rookie", "level": 4 }, { "cardId": "allen_1997_rookie", "level": 4 }, { "cardId": "duncan_1998_rookie", "level": 3 }]
   },
   {
     "teamId": "skyline",
@@ -126,6 +129,7 @@
         "level": 15,
         "breakthrough": 1
       }
-    }
+    },
+    "bench": [{ "cardId": "jordan_1988_dpoy", "level": 10, "breakthrough": 1 }, { "cardId": "durant_2011_scoring", "level": 10, "breakthrough": 1 }, { "cardId": "jokic_2019_allnba", "level": 10, "breakthrough": 1 }]
   }
 ]

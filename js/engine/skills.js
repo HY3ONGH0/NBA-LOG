@@ -48,7 +48,7 @@ export function isSkillActive(match, side, slot, skillId) {
  * 지금 켜져 있는 효과 (패시브는 항상, 액티브는 쓴 공격 동안만, 시너지는 멤버에게)
  * @returns {{ skill:{name:string}, effect:object, member:object, slot:string, scale:number, kind:'skill'|'synergy', icon:string, slots?:string[] }[]}
  */
-function liveEffects(match, rules, side, slot, type) {
+export function liveEffects(match, rules, side, slot, type) {
   const member = match.teams[side].roster[slot];
   const found = [];
   const scale = skillScaleOf(member, rules);

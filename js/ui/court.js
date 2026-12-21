@@ -7,6 +7,7 @@ import { el } from './dom.js';
 import { createSprite } from './sprite.js';
 import { findStar, leftOpenSlot } from '../engine/defense.js';
 import { isHot } from '../engine/flow.js';
+import { staminaOf, tierOf } from '../engine/stamina.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -85,14 +86,20 @@ export function createCourt(match, rules) {
     token.classList.add('token--skill');
     token.append(el('span', { className: 'token__skill', text: '✦', attrs: { title: `스킬 사용 중: ${names}` } }));
   };
+  // 선수 체력 (v1.3): 이름표 아래 작은 막대
+  const staminaFor = (side, slot) => {
+    if (!rules?.stamina) return null;
+    const value = staminaOf(match, rules, side, match.teams[side].roster[slot]);
+    return { value, tone: tierOf(rules, value).tone, label: tierOf(rules, value).label };
+  };
   for (const slot of Object.keys(layout.offense)) {
     const hasBall = slot === match.ball;
-    const defender = createToken(match.teams[defense], slot, layout.defense[slot], false);
+    const defender = createToken(match.teams[defense], slot, layout.defense[slot], false, staminaFor(defense, slot));
     defender.classList.add('token--def');
     if (hasBall) defender.classList.add('token--onball');
     skillOn(defender, defense, slot);
     court.append(defender);
-    const token = createToken(match.teams[offense], slot, layout.offense[slot], hasBall);
+    const token = createToken(match.teams[offense], slot, layout.offense[slot], hasBall, staminaFor(offense, slot));
     if (!match.finished && isHot(match, rules, offense, slot)) {
       token.classList.add('token--hot');
       token.append(el('span', { className: 'token__hot', text: 'HOT', attrs: { title: '핫핸드: 연속 성공 중' } }));
@@ -120,7 +127,7 @@ function watchCourtSize(court) {
   observer.observe(court);
 }
 
-function createToken(team, slot, spot, hasBall) {
+function createToken(team, slot, spot, hasBall, stamina = null) {
   const member = team.roster[slot];
   const lastName = member.player.name.split(' ').slice(-1)[0].toUpperCase();
   const token = el('div', {
@@ -129,8 +136,11 @@ function createToken(team, slot, spot, hasBall) {
   }, [
     el('span', { className: 'token__shadow', attrs: { 'aria-hidden': 'true' } }),
     createSprite(member.player.look, { px: 2, jersey: team.color, trim: team.trim, label: member.player.nameKo }),
-    el('span', { className: 'token__tag num', text: lastName.slice(0, 8) })
-  ]);
+    el('span', { className: 'token__tag num', text: lastName.slice(0, 8) }),
+    stamina ? el('span', { className: `token__stamina st--${stamina.tone}`, attrs: { title: `체력 ${Math.round(stamina.value)} · ${stamina.label}` } }, [
+      el('span', { attrs: { style: `width:${Math.round(stamina.value)}%` } })
+    ]) : null
+  ].filter(Boolean));
   if (hasBall) token.append(el('span', { className: 'token__ball', attrs: { 'aria-hidden': 'true' } }));
   return token;
 }

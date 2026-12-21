@@ -127,7 +127,7 @@ function validatePacks(data) {
 }
 
 // 스킬 해석기(js/engine/skills.js)가 아는 효과 종류
-const SKILL_EFFECTS = ['prob', 'tightResist', 'assist', 'team', 'defense', 'block', 'blockResist', 'rebound', 'andOne', 'freeThrow', 'stop', 'fatigueResist'];
+const SKILL_EFFECTS = ['prob', 'tightResist', 'assist', 'team', 'defense', 'block', 'blockResist', 'rebound', 'andOne', 'freeThrow', 'stop', 'fatigueResist', 'confidence'];
 const SKILL_ACTIONS = ['three', 'mid', 'layup', 'dunk', 'drive', 'pass', 'shot', 'play'];
 
 /** skills.json의 조건 + 효과가 해석기가 아는 모양인지 검사한다 (v1.1) */

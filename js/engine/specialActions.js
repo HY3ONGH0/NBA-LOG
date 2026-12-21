@@ -7,10 +7,11 @@ import { createRng, hashSeed } from '../core/rng.js';
 import { applyFormation } from './movement.js';
 import { addLog } from './matchClock.js';
 import { schemeIds, applySchemeShift } from './defense.js';
-import { canCallTimeout, applyTimeout } from './flow.js';
+import { canCallTimeout, applyTimeout, isClutch } from './flow.js';
 import { applySkillUse } from './skills.js';
 import { recoverTimeout } from './stamina.js';
 import { applySubstitution } from './bench.js';
+import { cutMomentum, applySkillConfidence } from './mental.js';
 
 export const SPECIAL_IDS = ['defense', 'timeout', 'skill', 'sub'];
 
@@ -34,7 +35,10 @@ export function takeSpecial(match, choice, rules) {
   } else if (choice.id === 'skill') {
     const used = applySkillUse(next, rules, choice.side, choice.slot, choice.target);
     const starText = used.star ? ` · ${next.teams[next.offense].roster[used.star].player.nameKo} 전담 마크` : '';
-    addLog(next, rules, `${used.member.player.nameKo} 스킬 발동: ${used.skill.name}!${starText}`, 'info', null, { kind: 'skill', side: choice.side, actor: choice.slot, skill: used.skill.name, player: used.member.player.nameKo, star: used.star, starName: used.star ? next.teams[next.offense].roster[used.star].player.nameKo : null });
+    // 팀 자신감 스킬 (v1.4, The King): 코트 위 팀원 자신감 UP
+    const lifted = applySkillConfidence(next, rules, choice.side, choice.slot, used.skill, isClutch(next, rules));
+    const liftText = lifted ? ` · 팀원 자신감 +${lifted}` : '';
+    addLog(next, rules, `${used.member.player.nameKo} 스킬 발동: ${used.skill.name}!${starText}${liftText}`, 'info', null, { kind: 'skill', side: choice.side, actor: choice.slot, skill: used.skill.name, player: used.member.player.nameKo, star: used.star, starName: used.star ? next.teams[next.offense].roster[used.star].player.nameKo : null });
     next.choices.push({ id: 'skill', target: choice.target, side: choice.side, slot: choice.slot });
     return next;
   } else if (choice.id === 'sub') {
@@ -47,7 +51,9 @@ export function takeSpecial(match, choice, rules) {
     if (!canCallTimeout(next, rules, side)) throw new Error('작전 타임을 부를 수 없습니다');
     const broken = applyTimeout(next, rules, side);
     recoverTimeout(next, rules, side); // 작전 타임에 숨을 돌린다 (v1.3)
-    addLog(next, rules, `${teamName(side)} 작전 타임!${broken ? ` · 상대 ${broken}-0 런을 끊었어요` : ''}`, 'info', null, { kind: 'timeout', side, broken });
+    const cut = cutMomentum(next, rules, side); // 상대 흐름을 꺾는다 (v1.4)
+    const cutText = [broken ? `상대 ${broken}-0 런을 끊었어요` : '', cut ? `상대 흐름 -${cut}` : ''].filter(Boolean).join(' · ');
+    addLog(next, rules, `${teamName(side)} 작전 타임!${cutText ? ` · ${cutText}` : ''}`, 'info', null, { kind: 'timeout', side, broken, cut });
   }
   next.choices.push({ id: choice.id, target: choice.target });
   return next;

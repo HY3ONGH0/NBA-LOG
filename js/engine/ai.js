@@ -17,6 +17,7 @@ import { canCallTimeout, isClutch } from './flow.js';
 import { activeSkillOptions } from './skills.js';
 import { areaOf } from './movement.js';
 import { chooseAiSubs } from './bench.js';
+import { momentumFor } from './mental.js';
 
 /**
  * AI가 행동 하나를 고른다.
@@ -111,10 +112,12 @@ export function evaluateDefenses(match, rules) {
   });
 }
 
-/** AI 작전 타임: 상대가 크게 몰아치고 있으면 흐름을 끊는다 */
+/** AI 작전 타임: 상대가 크게 몰아치고 있으면 흐름을 끊는다 (v1.4: 흐름 게이지 기준) */
 export function wantsTimeout(match, rules, side) {
+  if (!canCallTimeout(match, rules, side)) return false;
+  if (rules.mental) return momentumFor(match, side === 'home' ? 'away' : 'home') >= rules.mental.momentum.aiTimeoutAt;
   const run = match.run;
-  return canCallTimeout(match, rules, side) && Boolean(run?.side) && run.side !== side && run.points >= rules.flow.aiTimeoutRun;
+  return Boolean(run?.side) && run.side !== side && run.points >= rules.flow.aiTimeoutRun;
 }
 
 /**

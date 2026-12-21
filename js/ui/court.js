@@ -6,7 +6,7 @@
 import { el } from './dom.js';
 import { createSprite } from './sprite.js';
 import { findStar, leftOpenSlot } from '../engine/defense.js';
-import { isHot } from '../engine/flow.js';
+import { isHot, isCold } from '../engine/flow.js';
 import { staminaOf, tierOf } from '../engine/stamina.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -103,6 +103,10 @@ export function createCourt(match, rules) {
     if (!match.finished && isHot(match, rules, offense, slot)) {
       token.classList.add('token--hot');
       token.append(el('span', { className: 'token__hot', text: 'HOT', attrs: { title: '핫핸드: 연속 성공 중' } }));
+    } else if (!match.finished && isCold(match, rules, offense, slot)) {
+      // 콜드핸드 (v1.4)
+      token.classList.add('token--cold');
+      token.append(el('span', { className: 'token__cold', text: 'COLD', attrs: { title: '콜드핸드: 연속 실패 중' } }));
     }
     const badge = OPEN_BADGES[match.open?.[slot] ?? 0];
     if (badge && !match.finished) {

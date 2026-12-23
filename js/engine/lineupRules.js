@@ -12,7 +12,17 @@ export function getPositionFit(player, position) {
   return 'other';
 }
 
-/** 라인업 전체 코스트 합. */
+/** 라인업의 모든 칸: 주전 5칸 + 벤치 칸 (v1.3) */
+export function allSlots(config) {
+  return [...config.positions, ...(config.benchSlots ?? [])];
+}
+
+/** 벤치 칸인가 (v1.3) */
+export function isBenchSlot(config, slot) {
+  return (config.benchSlots ?? []).includes(slot);
+}
+
+/** 라인업 전체 코스트 합 (벤치 포함). */
 export function getTotalCost(lineup, cardsById) {
   let total = 0;
   for (const cardId of Object.values(lineup)) {
@@ -33,9 +43,11 @@ export function validateLineup(lineup, data) {
   const costLimit = config.teamCostLimit;
   const totalCost = getTotalCost(lineup, cardsById);
 
-  const cardIds = positions.map((p) => lineup[p]).filter(Boolean);
-  const filled = cardIds.length;
+  const filled = positions.filter((p) => lineup[p]).length;
   const isFull = filled === positions.length;
+  // 같은 선수 검사는 벤치까지 (v1.3)
+  const cardIds = allSlots(config).map((p) => lineup[p]).filter(Boolean);
+  const benchFilled = (config.benchSlots ?? []).filter((p) => lineup[p]).length;
   const isOverCost = totalCost > costLimit;
 
   // 같은 선수(다른 시즌 카드 포함)가 두 번 들어갔는지
@@ -51,7 +63,7 @@ export function validateLineup(lineup, data) {
   const problems = [];
   if (isOverCost) problems.push(`코스트가 ${totalCost - costLimit} 초과했어요. (${totalCost}/${costLimit})`);
   for (const playerId of duplicatePlayerIds) {
-    problems.push(`${playersById[playerId].nameKo} 선수가 두 칸에 들어가 있어요.`);
+    problems.push(`${playersById[playerId].nameKo} 선수가 두 칸에 들어가 있어요. (벤치 포함)`);
   }
   if (!isFull) {
     const empty = positions.filter((p) => !lineup[p]);
@@ -63,6 +75,8 @@ export function validateLineup(lineup, data) {
     costLimit,
     filled,
     slots: positions.length,
+    benchFilled,
+    benchSlots: (config.benchSlots ?? []).length,
     isFull,
     isOverCost,
     duplicatePlayerIds,
@@ -81,7 +95,8 @@ export function previewPlacement(lineup, position, cardId, data) {
   const { cardsById, config } = data;
   const card = cardsById[cardId];
 
-  const otherSlot = config.positions.find((p) => p !== position && lineup[p] === cardId);
+  const slots = allSlots(config);
+  const otherSlot = slots.find((p) => p !== position && lineup[p] === cardId);
   if (otherSlot) {
     return { blocked: true, warning: false, costAfter: 0, note: `이미 ${otherSlot} 칸에 있어요` };
   }
@@ -89,7 +104,7 @@ export function previewPlacement(lineup, position, cardId, data) {
   const nextLineup = { ...lineup, [position]: cardId };
   const costAfter = getTotalCost(nextLineup, cardsById);
 
-  const samePlayerSlot = config.positions.find((p) => {
+  const samePlayerSlot = slots.find((p) => {
     const otherId = lineup[p];
     return p !== position && otherId && cardsById[otherId].playerId === card.playerId;
   });

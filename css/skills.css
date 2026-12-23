@@ -169,5 +169,5 @@
 
 /* 세로 화면: 시너지 칸이 들어간 만큼 후보 목록 높이를 줄여 한 화면에 맞춘다 (목록은 안에서 스크롤) */
 @media (min-width: 721px) and (max-aspect-ratio: 5/4) {
-  .lineup .candidate-list { max-height: 350px; }
+  .lineup .candidate-list { max-height: 318px; }
 }

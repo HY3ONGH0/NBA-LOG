@@ -9,6 +9,7 @@ import {
   getGrownStats, getEvolutionStage, getLevelCap, getExpToNext, isPotentialOpen, getPotentialStats
 } from '../engine/growth.js';
 import { createMatch } from '../engine/match.js';
+import { playedLines } from '../engine/bench.js';
 import { getMatchSeed, getMvp, computeRewards, addRecord, applyExpGains } from '../engine/rewards.js';
 
 const state = {
@@ -254,7 +255,9 @@ export function finishMatch() {
   if (state.matchReward) return state.matchReward;
 
   const won = match.score.home > match.score.away;
-  const mvp = getMvp(match.box.home, data.rewards.mvpWeights);
+  // 뛴 선수 모두 (교체로 들어간 벤치 선수 포함, v1.3)
+  const lines = playedLines(match, 'home');
+  const mvp = getMvp(Object.fromEntries(lines.map((l) => [l.key, l.line])), data.rewards.mvpWeights);
   if (state.matchPractice) {
     state.matchReward = { practice: true, won, mvp };
     return state.matchReward;
@@ -263,9 +266,9 @@ export function finishMatch() {
   const teamId = state.matchOpponent;
   const records = state.save.records;
   const firstWin = won && !(records.byTeam[teamId]?.wins > 0);
-  const slots = Object.keys(match.teams.home.roster);
+  const slots = lines.map((l) => l.key);
   const reward = computeRewards({ won, difficulty: match.teams.away.difficulty, firstWin, slots, mvpSlot: mvp.slot }, data.rewards);
-  const gains = slots.map((slot) => ({ slot, cardId: match.teams.home.roster[slot].card.cardId, amount: reward.exp[slot] }));
+  const gains = lines.map((l) => ({ slot: l.key, cardId: l.member.card.cardId, amount: reward.exp[l.key] }));
   const { collection } = state.save;
   const applied = applyExpGains(collection.cards, gains, data.growth);
 

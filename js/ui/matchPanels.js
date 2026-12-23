@@ -12,6 +12,8 @@ import { createBreakdown } from './probabilityPanel.js';
 import { momentumOf, isClutch, timeoutsLeft, canCallTimeout } from '../engine/flow.js';
 import { soundOn } from './sound.js';
 import { createSkillRow, createSkillTags } from './skillPanel.js';
+import { createBenchButton } from './benchPanel.js';
+import { staminaOf, tierOf } from '../engine/stamina.js';
 
 /** 확률과 주사위 값 (주사위가 확률보다 작으면 성공) */
 export function diceText(entry) {
@@ -117,7 +119,7 @@ function createPlaybackControls(view, match, rules) {
       attrs: { type: 'button', disabled: !canCallTimeout(final, rules, 'home') || Boolean(view.meter), title: '상대 흐름(연속 득점)을 끊어요. 공격 · 수비가 시작될 때만 쓸 수 있어요.' }
     });
     timeout.addEventListener('click', () => view.onTimeout());
-    return el('div', { className: 'situation__controls' }, [speedButton, soundButton, timeout, createAssistButton(view.onAssist, final.offense === 'away')]);
+    return el('div', { className: 'situation__controls' }, [speedButton, soundButton, timeout, createBenchButton(final, rules, view), createAssistButton(view.onAssist, final.offense === 'away')]);
   }
   const skip = el('button', { className: 'chip-button situation__skip', text: '건너뛰기 ▶▶', attrs: { type: 'button' } });
   skip.addEventListener('click', () => view.onSkip());
@@ -197,6 +199,9 @@ export function createHandlerPanel(match, rules) {
   const team = match.teams.home;
   const member = team.roster[match.ball];
   const box = match.box.home[match.ball];
+  // 체력 (v1.3)
+  const stamina = staminaOf(match, rules, 'home', member);
+  const tier = tierOf(rules, stamina);
   return el('section', { className: 'handler' }, [
     el('div', { className: 'handler__head' }, [
       el('span', { className: 'handler__sprite' }, [createSprite(member.player.look, { px: 2, jersey: team.color, trim: team.trim, label: member.player.nameKo })]),
@@ -206,8 +211,11 @@ export function createHandlerPanel(match, rules) {
         createSkillTags(match, rules, 'home', match.ball) // 스킬 (v1.1)
       ].filter(Boolean))
     ]),
-    el('p', { className: 'handler__stats', text: `오늘 ${box.pts}점 · 야투 ${box.fgm}/${box.fga} · 3점 ${box.tpm}/${box.tpa} · 어시스트 ${box.ast}` }),
-    el('p', { className: 'handler__soon', text: `경기 시드 #${match.seed} · 체력 · Confidence · Clutch는 v1.3~v1.5에서 추가돼요.` })
+    el('p', { className: 'handler__stats' }, [
+      el('span', { className: `handler__stamina st--${tier.tone}`, text: `체력 ${Math.round(stamina)} ${tier.label}`, attrs: { title: '체력이 떨어지면 슛 · 돌파 · 전술 확률이 내려가요. 벤치와 교체하면 회복해요.' } }),
+      ` · 오늘 ${box.pts}점 · 야투 ${box.fgm}/${box.fga} · 3점 ${box.tpm}/${box.tpa} · 어시스트 ${box.ast}`
+    ]),
+    el('p', { className: 'handler__soon', text: `경기 시드 #${match.seed} · Confidence · Clutch는 v1.4~v1.5에서 추가돼요.` })
   ]);
 }
 

@@ -2,6 +2,7 @@
 // boxScore.js : 경기 결과의 선수별 기록 표 (v1.0)
 // =========================================
 import { el } from './dom.js';
+import { playedLines } from '../engine/bench.js';
 
 const COLUMNS = [
   { key: 'pts', label: '득점' },
@@ -17,11 +18,12 @@ const COLUMNS = [
 /**
  * @param {object} match - 끝난 경기
  * @param {'home'|'away'} side
- * @param {string|null} mvpSlot - MVP 표시할 포지션
+ * @param {string|null} mvpSlot - MVP 표시할 칸 (벤치에서 들어간 선수는 B1 ~ B3)
+ * v1.3: 교체로 뛴 벤치 선수도 줄이 생긴다 (끝날 때 코트에 있던 선수 = 칸 이름, 벤치로 나간 선수 = 벤치)
  */
 export function createBoxScore(match, side, mvpSlot = null) {
   const team = match.teams[side];
-  const rows = Object.entries(match.box[side]).map(([slot, stat]) => {
+  const rows = playedLines(match, side).map(({ key: slot, member, line: stat, bench }) => {
     const isMvp = slot === mvpSlot;
     const cells = {
       pts: stat.pts,
@@ -33,10 +35,10 @@ export function createBoxScore(match, side, mvpSlot = null) {
       blk: stat.blk ?? 0,
       tov: stat.tov
     };
-    return el('tr', { className: isMvp ? 'box-score__mvp' : '' }, [
+    return el('tr', { className: `${isMvp ? 'box-score__mvp' : ''}${bench ? ' box-row--bench' : ''}` }, [
       el('th', { attrs: { scope: 'row' } }, [
-        el('span', { className: 'box-score__slot', text: slot }),
-        team.roster[slot].player.nameKo,
+        el('span', { className: 'box-score__slot', text: bench ? '벤치' : slot }),
+        member.player.nameKo,
         isMvp ? el('span', { className: 'box-score__badge num', text: 'MVP' }) : null
       ].filter(Boolean)),
       ...COLUMNS.map((column) => el('td', { text: String(cells[column.key]) }))

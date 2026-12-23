@@ -9,10 +9,12 @@ import { applyFormation, moveOffBall, applyCollapse } from './movement.js';
 import { applyPlayFail } from './tactics.js';
 import { applySuccess, resolveRebound, endPossession, setUpPossession } from './possession.js';
 import { addLog } from './matchClock.js';
-import { schemeIds, applySchemeShift } from './defense.js';
-import { recordScore, recordShot, isHot, rollAndOne, rollBlock, isLastPossession, canCallTimeout, applyTimeout } from './flow.js';
-import { blockSkills, finishSkills, applySkillUse } from './skills.js';
+import { recordScore, recordShot, isHot, rollAndOne, rollBlock, isLastPossession } from './flow.js';
+import { blockSkills, finishSkills } from './skills.js';
 import { findSynergies } from './synergy.js';
+import { createStamina, drainAction } from './stamina.js';
+import { emptyLine } from './bench.js';
+import { takeSpecial, cloneMatch, SPECIAL_IDS } from './specialActions.js';
 
 // 화면 코드가 예전처럼 match.js에서 가져다 쓸 수 있게
 export { getPeriodLength, getClockSeconds, getPeriodName, formatClock } from './matchClock.js';
@@ -29,13 +31,12 @@ export function createMatch(teams, rules, seed) {
   const box = {};
   for (const side of SIDES) {
     box[side] = {};
-    for (const slot of Object.keys(teams[side].roster)) {
-      box[side][slot] = { pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ast: 0, reb: 0, tov: 0, stl: 0, blk: 0 };
-    }
+    for (const slot of Object.keys(teams[side].roster)) box[side][slot] = emptyLine();
   }
   const match = {
     seed,
     teams,
+    startTeams: teams,     // 경기 시작 때 팀 (교체로 teams가 바뀌어도 그대로: 같은 시드로 다시 할 때, v1.3)
     period: 1,
     possessionNo: 0,       // 경기 전체에서 몇 번째 공격인지
     actionNo: 0,           // 경기 전체에서 몇 번째 행동인지 (난수 시드에 씀: 행동마다 다른 주사위)
@@ -62,6 +63,11 @@ export function createMatch(teams, rules, seed) {
       home: findSynergies(teams.home.roster, rules.synergies, rules.franchises),
       away: findSynergies(teams.away.roster, rules.synergies, rules.franchises)
     },
+    // 체력 · 벤치 (v1.3 stamina.js · bench.js): 체력은 카드별, 벤치 기록은 벤치 순서대로
+    stamina: createStamina(teams, rules),
+    benchBox: { home: (teams.home.bench ?? []).map(() => emptyLine()), away: (teams.away.bench ?? []).map(() => emptyLine()) },
+    played: { home: Object.values(teams.home.roster).map((m) => m.card.cardId), away: Object.values(teams.away.roster).map((m) => m.card.cardId) },
+    starters: { home: startersOf(teams.home), away: startersOf(teams.away) }, // 칸별 처음 주전 (AI가 쉬던 주전을 다시 넣을 때)
     score: { home: 0, away: 0 },
     box,
     log: [],
@@ -85,7 +91,7 @@ export function createMatch(teams, rules, seed) {
  */
 export function takeAction(match, choice, rules) {
   if (match.finished) return match;
-  if (choice.id === 'defense' || choice.id === 'timeout' || choice.id === 'skill') return takeSpecial(match, choice, rules);
+  if (SPECIAL_IDS.includes(choice.id)) return takeSpecial(match, choice, rules);
   const option = getActionOptions(match, rules).find((o) => o.id === choice.id && (o.target ?? null) === (choice.target ?? null));
   if (!option || option.disabled) throw new Error(`할 수 없는 행동입니다: ${choice.id}`);
 
@@ -108,6 +114,7 @@ export function takeAction(match, choice, rules) {
   const team = next.teams[side];
   const name = team.roster[next.ball].player.nameKo;
   const actor = next.ball;
+  drainAction(next, rules, side, actor, option.id, option.kind === 'play'); // 행동하면 지친다 (v1.3)
   const dice = { prob, roll: Math.floor(roll) }; // 기록에 남겨 누구나 확인할 수 있게
   next.lastEvent = { option, success, ...dice, side };
   // 이번 행동에 힘을 보탠 스킬 이름 (화면 연출 · 기록용, v1.1)
@@ -219,34 +226,8 @@ export function takeAction(match, choice, rules) {
   return next;
 }
 
-/** 수비 작전 고르기 · 작전 타임 (v1.07) · 액티브 스킬 (v1.1) — 주사위 없음 */
-function takeSpecial(match, choice, rules) {
-  const next = cloneMatch(match);
-  if (!next.spots || !Object.keys(next.spots).length) applyFormation(next, rules);
-  const teamName = (side) => next.teams[side].nameKo ?? next.teams[side].name;
-  if (choice.id === 'defense') {
-    if (next.scheme || next.actionsUsed > 0 || !schemeIds(rules).includes(choice.target)) throw new Error(`수비 작전을 고를 수 없습니다: ${choice.target}`);
-    next.scheme = choice.target;
-    applySchemeShift(next, rules, createRng(hashSeed(next.seed, next.possessionNo, 'scheme')));
-    if (choice.target !== 'basic') {
-      const scheme = rules.defenseSchemes[choice.target];
-      const defense = side_of(next.offense);
-      addLog(next, rules, `${teamName(defense)} 수비 작전: ${scheme.label}`, 'info', null, { kind: 'scheme', scheme: choice.target, label: scheme.label, defense });
-    }
-  } else if (choice.id === 'skill') {
-    const used = applySkillUse(next, rules, choice.side, choice.slot, choice.target);
-    const starText = used.star ? ` · ${next.teams[next.offense].roster[used.star].player.nameKo} 전담 마크` : '';
-    addLog(next, rules, `${used.member.player.nameKo} 스킬 발동: ${used.skill.name}!${starText}`, 'info', null, { kind: 'skill', side: choice.side, actor: choice.slot, skill: used.skill.name, player: used.member.player.nameKo, star: used.star, starName: used.star ? next.teams[next.offense].roster[used.star].player.nameKo : null });
-    next.choices.push({ id: 'skill', target: choice.target, side: choice.side, slot: choice.slot });
-    return next;
-  } else {
-    const side = choice.target;
-    if (!canCallTimeout(next, rules, side)) throw new Error('작전 타임을 부를 수 없습니다');
-    const broken = applyTimeout(next, rules, side);
-    addLog(next, rules, `${teamName(side)} 작전 타임!${broken ? ` · 상대 ${broken}-0 런을 끊었어요` : ''}`, 'info', null, { kind: 'timeout', side, broken });
-  }
-  next.choices.push({ id: choice.id, target: choice.target });
-  return next;
+function startersOf(team) {
+  return Object.fromEntries(Object.entries(team.roster).map(([slot, member]) => [slot, member.card.cardId]));
 }
 
 function side_of(side) {
@@ -266,21 +247,4 @@ export function replayMatch(teams, rules, seed, choices) {
   let match = createMatch(teams, rules, seed);
   for (const choice of choices) match = takeAction(match, choice, rules);
   return match;
-}
-
-function cloneMatch(match) {
-  const copy = {
-    ...match,
-    score: { ...match.score },
-    box: { home: cloneBox(match.box.home), away: cloneBox(match.box.away) },
-    log: [...match.log],
-    choices: [...match.choices]
-  };
-  return copy;
-}
-
-function cloneBox(box) {
-  const copy = {};
-  for (const [slot, stat] of Object.entries(box)) copy[slot] = { ...stat };
-  return copy;
 }

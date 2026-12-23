@@ -257,6 +257,7 @@ export function createAnimator({ speed = 'normal' } = {}) {
     else if (event.kind === 'timeout') await events.playTimeout(entry, event);
     else if (event.kind === 'scheme') await events.playScheme(entry, event);
     else if (event.kind === 'skill') await events.playSkill(entry, event);
+    else if (event.kind === 'sub') await banner('교체', `${who(event.side)} ${event.outName} → ${event.inName}`, 'info', 700); // v1.3
     if (event.kind === 'period' || event.kind === 'end') playSound('buzzer');
     if (event.kind === 'period') await banner(`${event.label} 종료`, event.overtime ? '동점! 연장전으로' : entry.text.split(' · ').slice(1).join(' · '), 'end');
     else if (event.kind === 'end') await banner('경기 종료', entry.text.split(' · ').slice(1).join(' · '), 'end');

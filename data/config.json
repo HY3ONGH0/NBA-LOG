@@ -7,6 +7,8 @@
     "PF",
     "C"
   ],
+  "_benchSlots": "벤치 칸 (v1.3). 비워 둬도 되고, 코스트는 주전과 함께 계산한다. 경기 중 교체로 들어간다.",
+  "benchSlots": ["B1", "B2", "B3"],
   "positionPenalty": {
     "main": 0,
     "sub": -3,
@@ -119,14 +121,22 @@
       "allen_1997_rookie",
       "leonard_2012_rookie",
       "green_2013_rookie",
-      "rodman_1987_rookie"
+      "rodman_1987_rookie",
+      "curry_2010_rookie",
+      "thompson_2013_sophomore",
+      "duncan_1998_rookie"
     ],
+    "_starterBench": "v1.3: 처음 받는 벤치 카드 3장 (예전 저장 데이터에도 saveVersion 3 변환 때 없으면 지급)",
+    "starterBench": ["curry_2010_rookie", "thompson_2013_sophomore", "duncan_1998_rookie"],
     "starterLineup": {
       "PG": "doncic_2019_rookie",
       "SG": "allen_1997_rookie",
       "SF": "leonard_2012_rookie",
       "PF": "green_2013_rookie",
-      "C": "rodman_1987_rookie"
+      "C": "rodman_1987_rookie",
+      "B1": "curry_2010_rookie",
+      "B2": "thompson_2013_sophomore",
+      "B3": "duncan_1998_rookie"
     },
     "shardPerDuplicate": {
       "Common": 5,

@@ -16,6 +16,7 @@ import { schemeIds, findStar, applySchemeShift } from './defense.js';
 import { canCallTimeout, isClutch } from './flow.js';
 import { activeSkillOptions } from './skills.js';
 import { areaOf } from './movement.js';
+import { chooseAiSubs } from './bench.js';
 
 /**
  * AI가 행동 하나를 고른다.
@@ -117,10 +118,11 @@ export function wantsTimeout(match, rules, side) {
 }
 
 /**
- * 공격이 시작될 때 AI 팀이 정할 것: 작전 타임, 수비 작전 (v1.07)
+ * 공격이 시작될 때 AI 팀이 정할 것: 작전 타임, 교체(v1.3), 액티브 스킬, 수비 작전 (v1.07)
  * @param {string[]} aiSides - AI가 맡은 팀 ('home' · 'away')
+ * @param {string[]} [subSides] - AI가 교체를 해 줄 팀 (기본: aiSides. 화면에서 '자동 교체'를 켜면 내 팀도)
  */
-export function prepareAiTurn(match, rules, aiSides = ['home', 'away']) {
+export function prepareAiTurn(match, rules, aiSides = ['home', 'away'], subSides = aiSides) {
   const steps = [];
   let current = match;
   const push = (choice) => {
@@ -133,6 +135,11 @@ export function prepareAiTurn(match, rules, aiSides = ['home', 'away']) {
   const defense = current.offense === 'home' ? 'away' : 'home';
   for (const side of [current.offense, defense]) {
     if (aiSides.includes(side) && wantsTimeout(current, rules, side)) push({ id: 'timeout', target: side });
+  }
+  // 교체 (v1.3): 지친 선수는 쉬게, 쉬던 좋은 선수는 다시 코트로
+  for (const side of [current.offense, defense]) {
+    if (!subSides.includes(side)) continue;
+    for (const choice of chooseAiSubs(current, rules, side)) push(choice);
   }
   // 액티브 스킬 (v1.1): 공격 시작 때 쓰는 스킬 (수비 팀은 수비 작전보다 먼저)
   for (const side of [current.offense, defense]) {
@@ -178,10 +185,10 @@ export function getAiProfile(team, rules) {
  * aiSides: 작전 타임 · 수비 작전을 AI가 정하는 팀 (v1.07, 화면에서는 'away'만)
  * @returns {{ match: object, steps: { before: object, after: object, entries: object[] }[] }}
  */
-export function playAiPossessionSteps(match, rules, profile = getAiProfile(match.teams[match.offense], rules), aiSides = ['home', 'away']) {
+export function playAiPossessionSteps(match, rules, profile = getAiProfile(match.teams[match.offense], rules), aiSides = ['home', 'away'], subSides = aiSides) {
   const side = match.offense;
   const possession = match.possessionNo;
-  const prepared = prepareAiTurn(match, rules, aiSides);
+  const prepared = prepareAiTurn(match, rules, aiSides, subSides);
   const steps = [...prepared.steps];
   let current = prepared.match;
   while (!current.finished && current.offense === side && current.possessionNo === possession && steps.length < 24) {

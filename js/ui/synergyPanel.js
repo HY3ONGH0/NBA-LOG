@@ -15,7 +15,9 @@ const ACTION_NAMES = { three: '3점', mid: '미드', layup: '레이업', dunk: '
 /** 라인업(칸 → cardId)을 경기 팀과 같은 모양으로 (성장이 반영된 카드) */
 export function rosterFromLineup(lineup, data) {
   const roster = {};
-  for (const [slot, cardId] of Object.entries(lineup)) {
+  // 시너지는 주전 다섯 명만 (벤치 칸 B1~B3은 빼고, v1.3)
+  for (const slot of data.config.positions) {
+    const cardId = lineup[slot];
     if (!cardId) continue;
     const card = getEffectiveCard(cardId);
     roster[slot] = { card, player: data.playersById[card.playerId], stats: card.stats };

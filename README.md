@@ -35,6 +35,7 @@ ES Modules와 JSON 불러오기 때문에 `index.html`을 더블클릭하면 실
 | v1.2 | 시너지 · 팀 케미: data/synergies.json (팀 케미 Lv1~4 · 선수 조합 6개 · 조건 시너지 4개, 한 행동 합계 상한), 스킬 해석기가 함께 처리, 라인업 시너지 칸 · 후보 ⚭ 표시 · 카드 상세 · 경기 ⚭ 칩 · 상대 시너지 미리 보기 | 완료 |
 | v1.3 | 체력 · 벤치 · 교체: 선수별 체력(행동 · 공격마다 소모, 벤치 · 쿼터 · 작전 타임 회복, 구간별 피로 보정 · STAMINA 반영), 벤치 3칸 + 기본 벤치 카드 3장(saveVersion 3, 예전 저장에도 지급), 경기 중 교체 창 · 자동 교체, 상대 AI 교체, Mamba Mentality 체력 효과 | 완료 |
 | v1.4 | 자신감 · 흐름: 선수별 Confidence(득점 · 실패 · 턴오버 · 어시스트 · 스틸 · 블록으로 변화, 구간별 슛 · 돌파 보정, 쿼터마다 보통으로 회귀), Momentum 흐름 게이지(득점 · 수비 성공으로 쌓이고 식음, 작전 타임으로 꺾기, AI 작전 타임 기준), 콜드핸드(연속 실패 COLD), The King 팀원 자신감 효과 | 완료 |
+| v1.5 | 클러치 · 성격 · Legacy: 선수별 clutch 수치(클러치 타임 슛 · 돌파 보정, 피로 페널티 최대 절반 경감, 연장전은 항상 클러치), 성격 6가지(리더 · 침착 · 공격적 · 승부욕 · 강심장 · 베테랑), 레전드 5명의 Legacy(data/legacies.json, 경기당 1번 · 클러치 타임 전용, 금색 버튼 · 전용 배너), 카드 상세 클러치 · 성격 · Legacy 칸, 액티브 스킬 코드 분리(activeSkills.js) | 완료 |
 
 ## 폴더 구조 (현재)
 
@@ -56,12 +57,14 @@ NBA-LOG/
 │   ├── skills.css        스킬 칩 · 액티브 스킬 버튼 · 코트 ✦ · 발동 배너 (v1.1)
 │   ├── stamina.css       체력 막대 · 벤치 칸 · 교체 창 (v1.3)
 │   ├── mental.css        흐름 게이지 · 자신감 · 콜드핸드 (v1.4)
+│   ├── clutch.css        클러치 · 성격 · Legacy (v1.5)
 │   └── layout.css        화면 비율 맞추기 (크롬북 · 패드 · PC, 마지막에 불러옴)
 ├── data/                 밸런스 · 선수 데이터 (코드에 숫자를 직접 쓰지 않음)
 │   ├── config.json       코스트 한도, 포지션 페널티, OVR 가중치, 능력치 묶음
-│   ├── players.json      선수 공통 정보 (20명)
+│   ├── players.json      선수 공통 정보 (20명, v1.5: clutch · 성격 · Legacy)
 │   ├── cards.json        시즌 카드 34장 (능력치 16개, 희귀도, 코스트, 스킬)
 │   ├── skills.json       스킬 이름 · 설명 · 조건 + 효과 (v1.1)
+│   ├── legacies.json     레전드 전용 Legacy 5개 (v1.5)
 │   ├── synergies.json    팀 케미 단계 · 시너지 조합 · 조건 (v1.2)
 │   ├── franchises.json   팀 도시 이름 · 팀 색 (로고 없음)
 │   ├── teams.json        상대 가상 팀 (이름 · 색 · 선수 · 성향)
@@ -92,6 +95,9 @@ NBA-LOG/
     │   ├── synergy.js    시너지 · 팀 케미 찾기 (조합 · 조건 · 같은 프랜차이즈)
     │   ├── stamina.js    체력: 소모 · 회복 · 피로 보정 (v1.3)
     │   ├── mental.js     자신감 · 흐름 게이지 (v1.4)
+    │   ├── clutch.js     클러치 수치 · 클러치 피로 경감 (v1.5)
+    │   ├── personality.js 성격 효과 (v1.5)
+    │   ├── activeSkills.js 액티브 스킬 · Legacy 사용 (v1.5, skills.js에서 분리)
     │   ├── bench.js      벤치 · 교체 · AI 교체 · 뛴 선수 기록 (v1.3)
     │   ├── specialActions.js 수비 작전 · 작전 타임 · 스킬 · 교체 (주사위 없는 선택)
     │   ├── skills.js     스킬 해석기 (조건 + 효과 → 확률 · 블록 · 리바운드 보정, 액티브 스킬 사용)
@@ -124,6 +130,7 @@ NBA-LOG/
         ├── synergyPanel.js 시너지 칸 · 후보 ⚭ 표시 · 카드 상세 시너지
         ├── benchPanel.js 경기 중 벤치 · 교체 창 · 체력 막대 (v1.3)
         ├── mentalPanel.js 흐름 게이지 · 자신감 표시 (v1.4)
+        ├── clutchPanel.js 클러치 · 성격 · Legacy 표시 (v1.5)
         ├── shotMeter.js  슛 타이밍 미터
         ├── sound.js      효과음 (Web Audio로 직접 만듦, 끌 수 있음)
         ├── matchResult.js 경기 결과 · 보상

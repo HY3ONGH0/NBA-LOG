@@ -8,6 +8,7 @@
 // =========================================
 import { applyFormation, applySpot, setOpen } from './movement.js';
 import { getPeriodLength } from './matchClock.js';
+import { traitScale, traitWith } from './personality.js';
 
 // ---------- 흐름 (런) ----------
 /** side 팀의 흐름 단계 (없으면 null) */
@@ -53,7 +54,11 @@ export function flowModifiers(match, rules, id) {
   const side = match.offense;
   const shot = ['three', 'mid', 'layup', 'dunk'].includes(id);
   if (shot && isCold(match, rules, side, match.ball)) {
-    modifiers.push({ kind: 'flow', label: `${rules.flow.coldHand.label} (${-streakOf(match, side, match.ball)}연속 실패)`, value: rules.flow.coldHand.penalty });
+    // 강심장 · 베테랑은 콜드핸드 영향이 줄어든다 (v1.5 성격)
+    const member = match.teams[side].roster[match.ball];
+    const scale = traitScale(member, rules, 'coldScale');
+    const calm = scale < 1 ? ` · ${traitWith(member, rules, 'coldScale').label}` : '';
+    modifiers.push({ kind: 'flow', label: `${rules.flow.coldHand.label} (${-streakOf(match, side, match.ball)}연속 실패${calm})`, value: Math.round(rules.flow.coldHand.penalty * scale * 10) / 10 });
   }
   if (shot && isHot(match, rules, side, match.ball)) {
     modifiers.push({ kind: 'flow', label: `${rules.flow.hotHand.label} (${streakOf(match, side, match.ball)}연속 성공)`, value: rules.flow.hotHand.bonus });
@@ -154,6 +159,7 @@ export function isLastPossession(match, rules) {
 /** 4쿼터 · 연장 막판에 점수 차가 적으면 클러치 타임 */
 export function isClutch(match, rules) {
   if (match.finished || match.period < rules.periods) return false;
+  if (match.period > rules.periods && rules.clutch?.overtime) return true; // 연장전은 항상 클러치 (v1.5)
   const left = getPeriodLength(match, rules) - match.periodPossessions;
   return left <= rules.flow.clutchPossessions && Math.abs(match.score.home - match.score.away) <= rules.flow.clutchMargin;
 }

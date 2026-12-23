@@ -548,6 +548,26 @@
     16,
     8
   ],
+  "clutch": {
+    "_설명": "클러치 (v1.5). 클러치 타임(flow.clutchPossessions · clutchMargin, 연장전은 항상)에 공 가진 선수의 clutch 수치(players.json)로 슛 · 돌파 보정",
+    "_value": "보정 = (clutch - center) × factor (전술은 playShare만큼)",
+    "center": 75,
+    "factor": 0.12,
+    "playShare": 0.6,
+    "_fatigueRelief": "클러치 타임엔 피로 페널티 × (1 - clutch / fatigueReliefDivisor). 최대 maxRelief까지만 줄어든다",
+    "fatigueReliefDivisor": 200,
+    "maxRelief": 0.5,
+    "overtime": true
+  },
+  "personality": {
+    "_설명": "성격 (v1.5). players.json의 personality에 id를 적는다. 효과: momentumGuard(상대로 넘어가는 흐름 감소), confidenceLoss(자신감 하락 배수), prob(행동 보정), trailing(지고 있을 때 슛), clutchBonus(클러치 타임 슛 · 돌파), coldScale(콜드핸드 배수), fatigueScale(피로 배수)",
+    "leader": { "label": "리더", "en": "Leader", "desc": "코트에 있으면 상대에게 넘어가는 흐름이 25% 줄어요", "momentumGuard": 0.25 },
+    "calm": { "label": "침착", "en": "Calm", "desc": "놓치거나 공을 빼앗겨도 자신감이 40% 덜 떨어져요", "confidenceLoss": 0.6 },
+    "aggressive": { "label": "공격적", "en": "Aggressive", "desc": "돌파 · 레이업 · 덩크 +1.5%", "prob": { "actions": ["drive", "layup", "dunk"], "value": 1.5 } },
+    "competitive": { "label": "승부욕", "en": "Competitive", "desc": "팀이 지고 있으면 슛 +1.5%", "trailing": 1.5 },
+    "iceVeins": { "label": "강심장", "en": "Ice Veins", "desc": "클러치 타임 슛 · 돌파 +1.5%, 콜드핸드 영향 절반", "clutchBonus": 1.5, "coldScale": 0.5 },
+    "veteran": { "label": "베테랑", "en": "Veteran", "desc": "콜드핸드 영향 절반, 피로 영향 15% 감소", "coldScale": 0.5, "fatigueScale": 0.85 }
+  },
   "mental": {
     "_설명": "멘탈 (v1.4). 확률은 %. confidence = 선수별 자신감 0~100, momentum = 흐름 게이지 -100(원정)~+100(홈)",
     "confidence": {

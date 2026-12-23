@@ -38,6 +38,7 @@ const ROADMAP = [
   { version: 'v1.3', title: '체력 · 벤치 · 교체' },
   { version: 'v1.4', title: 'Confidence · Momentum · 핫/콜드 핸드' },
   { version: 'v1.5', title: 'Clutch · Personality · Legacy' },
+  { version: 'v1.6', title: '전략: Pick & Roll · Motion · Isolation · Fast Break' },
   { version: 'v2.0', title: '로그라이크 런' }
 ];
 

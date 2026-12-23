@@ -88,7 +88,18 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '8. 상대 팀과 AI',
+      title: '8. 클러치 · 성격 · Legacy',
+      lines: [
+        `클러치 타임: 4쿼터 마지막 ${match.flow.clutchPossessions}번의 공격 동안 점수 차가 ${match.flow.clutchMargin}점 이하이면 켜지고, 연장전은 항상 클러치예요. 스코어보드에 "클러치 타임!"이 떠요.`,
+        `선수마다 클러치 수치(0~100)가 있어요. 클러치 타임에 공을 잡으면 (수치 - ${match.clutch.center}) × ${match.clutch.factor}만큼 슛 · 돌파가 바뀌어요. 높으면 강해지고 낮으면 흔들려요.`,
+        `클러치 타임엔 피로 페널티를 수치 ÷ ${match.clutch.fatigueReliefDivisor}만큼 무시해요 (최대 ${Math.round(match.clutch.maxRelief * 100)}%, 완전히 없어지지는 않아요).`,
+        `성격: ${Object.values(match.personality).filter((t) => t.label).map((t) => `${t.label}(${t.en}) ${t.desc}`).join(' / ')}.`,
+        'Legacy(레전드 전용): 조던 GOAT · 코비 Mamba · 커리 Greatest Shooter · 르브론 The King · 매직 Showtime. 경기당 1번, 클러치 타임에만 쓸 수 있는 금색 ★ 버튼이에요. 세기는 카드 희귀도를 따라가요.',
+        '카드 상세에서 선수의 클러치 수치 · 성격 · Legacy를 볼 수 있어요. 상대 레전드도 클러치 타임에 Legacy를 써요!'
+      ]
+    },
+    {
+      title: '9. 상대 팀과 AI',
       lines: [
         '난이도가 높을수록 상대 선수 레벨이 높고, AI가 기대 득점이 높은 행동을 더 정확하게 골라요.',
         '팀마다 성향이 달라요: 고르게 공격 · 3점슛 위주 · 골밑 위주 · 에이스 위주.',
@@ -96,7 +107,7 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '9. 보상과 성장',
+      title: '10. 보상과 성장',
       lines: [
         `이기면 난이도에 따라 ${rewards.coin['1'].win}~${rewards.coin['4'].win} Coin, 져도 ${rewards.coin['1'].loss}~${rewards.coin['4'].loss} Coin을 받아요. Shard도 함께 받아요.`,
         `팀마다 처음 이기면 첫 승 보너스 +${rewards.firstWinBonus.coin} Coin · +${rewards.firstWinBonus.shard} Shard!`,
@@ -105,7 +116,7 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '10. 카드 모으기',
+      title: '11. 카드 모으기',
       lines: [
         '팩 상점에서 Coin으로 팩을 열어 카드를 모아요. 이미 가진 카드가 나오면 Shard와 중복 카드가 쌓여요.',
         '카드 상세에서 Shard로 훈련하고, 중복 카드로 한계 돌파를 하면 카드가 HOLO → PRISM → EX로 화려해져요.',

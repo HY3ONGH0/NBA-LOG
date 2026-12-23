@@ -8,10 +8,10 @@ import { applyFormation } from './movement.js';
 import { addLog } from './matchClock.js';
 import { schemeIds, applySchemeShift } from './defense.js';
 import { canCallTimeout, applyTimeout, isClutch } from './flow.js';
-import { applySkillUse } from './skills.js';
+import { applySkillUse } from './activeSkills.js';
 import { recoverTimeout } from './stamina.js';
 import { applySubstitution } from './bench.js';
-import { cutMomentum, applySkillConfidence } from './mental.js';
+import { cutMomentum, applySkillConfidence, applySkillMomentum } from './mental.js';
 
 export const SPECIAL_IDS = ['defense', 'timeout', 'skill', 'sub'];
 
@@ -37,8 +37,10 @@ export function takeSpecial(match, choice, rules) {
     const starText = used.star ? ` · ${next.teams[next.offense].roster[used.star].player.nameKo} 전담 마크` : '';
     // 팀 자신감 스킬 (v1.4, The King): 코트 위 팀원 자신감 UP
     const lifted = applySkillConfidence(next, rules, choice.side, choice.slot, used.skill, isClutch(next, rules));
-    const liftText = lifted ? ` · 팀원 자신감 +${lifted}` : '';
-    addLog(next, rules, `${used.member.player.nameKo} 스킬 발동: ${used.skill.name}!${starText}${liftText}`, 'info', null, { kind: 'skill', side: choice.side, actor: choice.slot, skill: used.skill.name, player: used.member.player.nameKo, star: used.star, starName: used.star ? next.teams[next.offense].roster[used.star].player.nameKo : null });
+    const pushed = applySkillMomentum(next, rules, choice.side, used.skill); // 흐름 (v1.5 Legacy)
+    const liftText = (lifted ? ` · 팀원 자신감 +${lifted}` : '') + (pushed ? ` · 흐름 +${pushed}` : '');
+    const title = used.skill.legacy ? `LEGACY 발동: ${used.skill.name}` : `스킬 발동: ${used.skill.name}`;
+    addLog(next, rules, `${used.member.player.nameKo} ${title}!${starText}${liftText}`, 'info', null, { kind: 'skill', side: choice.side, actor: choice.slot, skill: used.skill.name, legacy: Boolean(used.skill.legacy), player: used.member.player.nameKo, star: used.star, starName: used.star ? next.teams[next.offense].roster[used.star].player.nameKo : null });
     next.choices.push({ id: 'skill', target: choice.target, side: choice.side, slot: choice.slot });
     return next;
   } else if (choice.id === 'sub') {

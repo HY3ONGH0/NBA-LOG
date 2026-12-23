@@ -11,6 +11,7 @@ import { createSprite } from './sprite.js';
 import { createBreakdown } from './probabilityPanel.js';
 import { momentumOf, isClutch, timeoutsLeft, canCallTimeout } from '../engine/flow.js';
 import { createMomentumGauge, createConfidenceTag } from './mentalPanel.js';
+import { createTraitTags } from './clutchPanel.js';
 import { soundOn } from './sound.js';
 import { createSkillRow, createSkillTags } from './skillPanel.js';
 import { createBenchButton } from './benchPanel.js';
@@ -207,6 +208,7 @@ export function createHandlerPanel(match, rules) {
       el('span', { className: 'handler__names' }, [
         el('b', { className: 'handler__name', text: member.player.nameKo }),
         el('span', { className: 'handler__sub', text: `${match.ball} · ${member.card.season} ${member.card.label}` }),
+        createTraitTags(match, rules, 'home', match.ball), // 성격 · 클러치 (v1.5)
         createSkillTags(match, rules, 'home', match.ball) // 스킬 (v1.1)
       ].filter(Boolean))
     ]),
@@ -216,7 +218,7 @@ export function createHandlerPanel(match, rules) {
       createConfidenceTag(match, rules, 'home', member), // 자신감 (v1.4)
       ` · 오늘 ${box.pts}점 · 야투 ${box.fgm}/${box.fga} · 3점 ${box.tpm}/${box.tpa} · 어시스트 ${box.ast}`
     ]),
-    el('p', { className: 'handler__soon', text: `경기 시드 #${match.seed} · Clutch · Personality · Legacy는 v1.5에서 추가돼요.` })
+    el('p', { className: 'handler__soon', text: `경기 시드 #${match.seed} · Legacy는 클러치 타임에만 쓸 수 있어요.` })
   ]);
 }
 

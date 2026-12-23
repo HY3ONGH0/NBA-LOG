@@ -14,7 +14,7 @@ import { takeAction } from './match.js';
 import { projectSuccess } from './possession.js';
 import { schemeIds, findStar, applySchemeShift } from './defense.js';
 import { canCallTimeout, isClutch } from './flow.js';
-import { activeSkillOptions } from './skills.js';
+import { activeSkillOptions } from './activeSkills.js';
 import { areaOf } from './movement.js';
 import { chooseAiSubs } from './bench.js';
 import { momentumFor } from './mental.js';
@@ -164,7 +164,9 @@ export function prepareAiTurn(match, rules, aiSides = ['home', 'away'], subSides
 export function chooseAiSkill(match, rules, side, onlyWithBall = false) {
   const policy = rules.ai.skillUse;
   if (!policy) return null;
-  for (const option of activeSkillOptions(match, rules, side)) {
+  // Legacy(v1.5)를 먼저 본다: 클러치 타임에만, 경기당 1번이라 기회가 적다
+  const options = activeSkillOptions(match, rules, side).sort((x, y) => Number(Boolean(y.skill.legacy)) - Number(Boolean(x.skill.legacy)));
+  for (const option of options) {
     if (!option.usable || (onlyWithBall && !option.skill.withBall)) continue;
     if (option.skill.withBall && !['three', 'mid'].includes(areaOf(match, rules, option.slot))) continue;
     const rng = createRng(hashSeed(match.seed, 'aiSkill', match.possessionNo, match.actionNo, option.slot, option.skill.skillId));

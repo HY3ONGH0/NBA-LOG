@@ -79,7 +79,8 @@ export function createEvents(kit) {
 
   async function playTimeout(entry, event) {
     playSound('whistle');
-    await banner('작전 타임', `${who(event.side)}${event.broken ? ` · 상대 ${event.broken}-0 런을 끊었어요` : ' · 숨을 고릅니다'}`, 'info', 900);
+    const cut = event.cut ? ` · 상대 흐름 -${event.cut}` : ''; // v1.4 흐름 게이지
+    await banner('작전 타임', `${who(event.side)}${event.broken ? ` · 상대 ${event.broken}-0 런을 끊었어요` : ' · 숨을 고릅니다'}${cut}`, 'info', 900);
   }
 
   async function playScheme(entry, event) {

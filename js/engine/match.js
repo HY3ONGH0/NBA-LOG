@@ -9,10 +9,11 @@ import { applyFormation, moveOffBall, applyCollapse } from './movement.js';
 import { applyPlayFail } from './tactics.js';
 import { applySuccess, resolveRebound, endPossession, setUpPossession } from './possession.js';
 import { addLog } from './matchClock.js';
-import { recordScore, recordShot, isHot, rollAndOne, rollBlock, isLastPossession } from './flow.js';
+import { recordScore, recordShot, isHot, isCold, rollAndOne, rollBlock, isLastPossession } from './flow.js';
 import { blockSkills, finishSkills } from './skills.js';
 import { findSynergies } from './synergy.js';
 import { createStamina, drainAction } from './stamina.js';
+import { createConfidence } from './mental.js';
 import { emptyLine } from './bench.js';
 import { takeSpecial, cloneMatch, SPECIAL_IDS } from './specialActions.js';
 
@@ -65,6 +66,8 @@ export function createMatch(teams, rules, seed) {
     },
     // 체력 · 벤치 (v1.3 stamina.js · bench.js): 체력은 카드별, 벤치 기록은 벤치 순서대로
     stamina: createStamina(teams, rules),
+    confidence: createConfidence(teams, rules), // 선수별 자신감 (v1.4 mental.js)
+    momentum: 0,           // 흐름 게이지: +면 홈, -면 원정 (v1.4)
     benchBox: { home: (teams.home.bench ?? []).map(() => emptyLine()), away: (teams.away.bench ?? []).map(() => emptyLine()) },
     played: { home: Object.values(teams.home.roster).map((m) => m.card.cardId), away: Object.values(teams.away.roster).map((m) => m.card.cardId) },
     starters: { home: startersOf(teams.home), away: startersOf(teams.away) }, // 칸별 처음 주전 (AI가 쉬던 주전을 다시 넣을 때)
@@ -199,7 +202,7 @@ export function takeAction(match, choice, rules) {
     }
     // 버저비터: 쿼터 마지막 공격에서 넣은 슛 / 핫핸드: 이번 슛으로 연속 성공이 쌓였다
     const extra = { buzzer: isLastPossession(next, rules), hot: isHot(next, rules, side, actor) };
-    addLog(next, rules, `${text} · ${next.score.home}-${next.score.away}`, 'good', dice, { ...shotEvent, success: true, ...extra });
+    addLog(next, rules, `${text} · ${next.score.home}-${next.score.away}`, 'good', dice, { ...shotEvent, success: true, assist: next.lastPasser ?? null, ...extra });
     const andOne = option.id === 'layup' || option.id === 'dunk' ? rollAndOne(next, rules, rng, actor, finishSkills(match, rules, actor)) : null;
     if (andOne) {
       if (andOne.made) {
@@ -214,7 +217,8 @@ export function takeAction(match, choice, rules) {
   }
 
   recordShot(next, side, actor, false);
-  addLog(next, rules, `${name} ${option.label} 실패${timingText}${skillText}`, 'miss', dice, { ...shotEvent, success: false });
+  const cold = isCold(next, rules, side, actor); // 콜드핸드 (v1.4): 이번 실패로 연속 실패가 쌓였다
+  addLog(next, rules, `${name} ${option.label} 실패${timingText}${skillText}`, 'miss', dice, { ...shotEvent, success: false, cold });
   const blockExtra = blockSkills(match, rules, option.id); // 블록 스킬 (v1.1): 속공이었는지는 행동 전 상태로 본다
   const blocker = rollBlock(next, rules, rng, option.id, blockExtra);
   if (blocker) {

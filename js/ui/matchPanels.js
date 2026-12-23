@@ -10,6 +10,7 @@ import { getAiProfile } from '../engine/ai.js';
 import { createSprite } from './sprite.js';
 import { createBreakdown } from './probabilityPanel.js';
 import { momentumOf, isClutch, timeoutsLeft, canCallTimeout } from '../engine/flow.js';
+import { createMomentumGauge, createConfidenceTag } from './mentalPanel.js';
 import { soundOn } from './sound.js';
 import { createSkillRow, createSkillTags } from './skillPanel.js';
 import { createBenchButton } from './benchPanel.js';
@@ -57,13 +58,11 @@ export function createScoreboard(match, rules) {
   ]);
 }
 
-/** 흐름(런) 표시 · 클러치 타임 · 남은 작전 타임 (v1.07) */
+/** 흐름 게이지(v1.4) · 런 · 클러치 타임 · 남은 작전 타임 (v1.07) */
 function createMomentum(match, rules) {
-  const parts = [];
-  for (const key of ['home', 'away']) {
-    const momentum = momentumOf(match, rules, key);
-    if (momentum) parts.push(el('span', { className: `momentum momentum--${key} momentum--lv${momentum.level}`, text: `${key === 'home' ? '내 팀' : '상대'} ${momentum.points}-0 런 · ${momentum.label}` }));
-  }
+  // 런(연속 득점)은 게이지 옆에 짧게
+  const runs = ['home', 'away'].map((key) => momentumOf(match, rules, key)).filter(Boolean);
+  const parts = [createMomentumGauge(match, rules, runs[0] ? `${runs[0].points}-0 런` : '')];
   if (isClutch(match, rules)) parts.push(el('span', { className: 'momentum momentum--clutch', text: '클러치 타임!' }));
   parts.push(el('span', { className: 'timeouts', text: `작전 타임 ${timeoutsLeft(match, rules, 'home')} : ${timeoutsLeft(match, rules, 'away')}` }));
   return el('span', { className: 'scoreboard__flow' }, parts);
@@ -213,9 +212,11 @@ export function createHandlerPanel(match, rules) {
     ]),
     el('p', { className: 'handler__stats' }, [
       el('span', { className: `handler__stamina st--${tier.tone}`, text: `체력 ${Math.round(stamina)} ${tier.label}`, attrs: { title: '체력이 떨어지면 슛 · 돌파 · 전술 확률이 내려가요. 벤치와 교체하면 회복해요.' } }),
+      ' · ',
+      createConfidenceTag(match, rules, 'home', member), // 자신감 (v1.4)
       ` · 오늘 ${box.pts}점 · 야투 ${box.fgm}/${box.fga} · 3점 ${box.tpm}/${box.tpa} · 어시스트 ${box.ast}`
     ]),
-    el('p', { className: 'handler__soon', text: `경기 시드 #${match.seed} · Confidence · Clutch는 v1.4~v1.5에서 추가돼요.` })
+    el('p', { className: 'handler__soon', text: `경기 시드 #${match.seed} · Clutch · Personality · Legacy는 v1.5에서 추가돼요.` })
   ]);
 }
 

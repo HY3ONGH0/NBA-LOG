@@ -237,6 +237,7 @@ export function createAnimator({ speed = 'normal' } = {}) {
       floatText('노골', { x: rim.x - 20, y: rim.y - 24 }, 'miss')
     ]);
     await banner(`${name} 실패`, `${who(entry.side)} · 림을 맞고 튕겨 나감${timing}`, 'miss');
+    if (event.cold) await banner('콜드핸드…', `${who(entry.side)} · 연속 실패 중! 다음 슛 확률 DOWN`, 'cold', 700); // v1.4
   }
 
   const motion = createMotion({ state, run, token, handOf, spotToPx, moveToken, flyBall, placeBall, ensureBall, banner, jump, who, other });

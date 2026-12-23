@@ -1,0 +1,81 @@
+/* =========================================
+   mental.css : 멘탈 (v1.4) — 흐름 게이지 · 자신감 · 콜드핸드
+   ========================================= */
+:root {
+  --cf-high: #ffd23f;
+  --cf-up: #8fe0a8;
+  --cf-mid: var(--text-muted);
+  --cf-down: #8fb8ff;
+  --cf-low: #6f8fd8;
+  --mg-home: var(--accent);
+  --mg-away: #ff8f8f;
+}
+
+/* ----- 자신감 ----- */
+.cf--high { --cf: var(--cf-high); }
+.cf--up { --cf: var(--cf-up); }
+.cf--mid { --cf: var(--cf-mid); }
+.cf--down { --cf: var(--cf-down); }
+.cf--low { --cf: var(--cf-low); }
+.handler__conf { color: var(--cf); font-weight: 700; }
+.chip-b.chip-b--confidence { background: #2a2610; color: #ffd23f; }
+.chip-b.chip-b--confidence.is-minus { background: #121c30; color: #8fb8ff; }
+
+/* ----- 흐름 게이지 (스코어보드 가운데) ----- */
+.mgauge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mgauge__track {
+  position: relative;
+  width: 84px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.mgauge__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--mg-home);
+  transition: width 0.4s ease, left 0.4s ease, right 0.4s ease;
+}
+.mgauge--away .mgauge__fill { background: var(--mg-away); }
+.mgauge__mid {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.5);
+}
+.mgauge__label { color: var(--text-muted); font-weight: 700; }
+.mgauge--home.mgauge--lv1 .mgauge__label,
+.mgauge--home.mgauge--lv2 .mgauge__label,
+.mgauge--home.mgauge--lv3 .mgauge__label { color: var(--mg-home); }
+.mgauge--away.mgauge--lv1 .mgauge__label,
+.mgauge--away.mgauge--lv2 .mgauge__label,
+.mgauge--away.mgauge--lv3 .mgauge__label { color: var(--mg-away); }
+.mgauge--lv3 .mgauge__fill { animation: clock-pulse 0.8s ease-in-out infinite alternate; }
+
+/* ----- 콜드핸드: 발밑이 파랗고 머리 옆에 COLD ----- */
+.token--cold .token__shadow { background: radial-gradient(circle, #bfe3ff 0%, #3d7bd9 55%, rgba(40, 90, 200, 0) 75%); }
+.token__cold {
+  position: absolute;
+  top: 2px;
+  left: -26px;
+  padding: 0 3px;
+  background: #3d7bd9;
+  color: #06101f;
+  font-family: var(--font-num);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 13px;
+}
+.fx-banner--cold { color: #8fb8ff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mgauge--lv3 .mgauge__fill { animation: none; }
+  .mgauge__fill { transition: none; }
+}

@@ -33,18 +33,28 @@ export function isHot(match, rules, side, slot) {
   return streakOf(match, side, slot) >= rules.flow.hotHand.makes;
 }
 
+/** 콜드핸드 (v1.4): 연속 실패. streaks는 +면 연속 성공, -면 연속 실패 */
+export function isCold(match, rules, side, slot) {
+  return Boolean(rules.flow.coldHand) && -streakOf(match, side, slot) >= rules.flow.coldHand.misses;
+}
+
 export function recordShot(match, side, slot, made) {
-  const sideStreaks = { ...(match.streaks?.[side] ?? {}), [slot]: made ? streakOf(match, side, slot) + 1 : 0 };
+  const now = streakOf(match, side, slot);
+  const sideStreaks = { ...(match.streaks?.[side] ?? {}), [slot]: made ? Math.max(now, 0) + 1 : Math.min(now, 0) - 1 };
   match.streaks = { ...(match.streaks ?? {}), [side]: sideStreaks };
 }
 
-/** 흐름 · 핫핸드 · 속공 보정 (probability.js가 부른다) */
+/**
+ * 핫핸드 · 콜드핸드 · 속공 보정 (probability.js가 부른다)
+ * 흐름(모멘텀) 보정은 v1.4부터 mental.js의 흐름 게이지가 맡는다 (런은 화면 표시 · 기록용으로 남긴다)
+ */
 export function flowModifiers(match, rules, id) {
   const modifiers = [];
   const side = match.offense;
   const shot = ['three', 'mid', 'layup', 'dunk'].includes(id);
-  const momentum = momentumOf(match, rules, side);
-  if (momentum && shot) modifiers.push({ kind: 'flow', label: `${momentum.label} (${momentum.points}-0 런)`, value: momentum.bonus });
+  if (shot && isCold(match, rules, side, match.ball)) {
+    modifiers.push({ kind: 'flow', label: `${rules.flow.coldHand.label} (${-streakOf(match, side, match.ball)}연속 실패)`, value: rules.flow.coldHand.penalty });
+  }
   if (shot && isHot(match, rules, side, match.ball)) {
     modifiers.push({ kind: 'flow', label: `${rules.flow.hotHand.label} (${streakOf(match, side, match.ball)}연속 성공)`, value: rules.flow.hotHand.bonus });
   }

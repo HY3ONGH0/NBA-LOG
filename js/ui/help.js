@@ -40,8 +40,8 @@ export function renderHelp({ goTo }) {
       title: '3. 수비와 경기 흐름',
       lines: [
         '상대가 공격할 때는 수비 작전을 골라요: 기본 · 압박 · 골밑 사수 · 에이스 더블팀 · 스위치. 버튼의 숫자는 상대의 예상 득점이라 낮을수록 좋아요. 상대 AI도 내 공격에 맞춰 수비 작전을 바꿔요.',
-        `흐름: 상대가 못 넣는 동안 연속으로 ${match.flow.momentum[0].run}점 이상 넣으면 슛 확률이 올라가요. 작전 타임(경기당 ${match.flow.timeouts}번)으로 상대 흐름을 끊을 수 있어요.`,
-        `핫핸드: 한 선수가 ${match.flow.hotHand.makes}번 연속 넣으면 HOT! 다음 슛 +${match.flow.hotHand.bonus}%. 실패하면 식어요.`,
+        `흐름: 스코어보드 가운데 흐름 게이지가 기운 팀은 슛 확률이 올라가요 (자세한 건 7번). 작전 타임(경기당 ${match.flow.timeouts}번)으로 상대 흐름을 꺾을 수 있어요.`,
+        `핫핸드: 한 선수가 ${match.flow.hotHand.makes}번 연속 넣으면 HOT! 다음 슛 +${match.flow.hotHand.bonus}%. 콜드핸드: ${match.flow.coldHand.misses}번 연속 놓치면 COLD… 다음 슛 ${match.flow.coldHand.penalty}%. 한 번 넣으면 풀려요.`,
         '스틸이나 수비 리바운드 뒤에는 속공이 나올 수 있어요 (빠른 팀일수록 자주). 블록 · 앤드원 · 버저비터 · 클러치 타임도 있어요.'
       ]
     },
@@ -54,7 +54,7 @@ export function renderHelp({ goTo }) {
         '액티브 스킬은 경기당 횟수가 정해져 있고, 행동 버튼 아래 "스킬" 줄에서 직접 써요. 쓴 공격 동안만 켜지고 주사위나 행동 횟수를 쓰지 않아요.',
         '공격 스킬: Step-Back(공을 잡은 선수, 오픈 +1과 점프슛 UP) · The King(팀 전체 슛 UP). 수비 스킬: Lockdown(상대 공격이 시작될 때, 수비 작전을 고르기 전에 써서 상대 에이스 전담 마크).',
         '스킬이 힘을 보태면 코트에 ✦ 이름이 떠오르고, 기록에 [스킬 이름]이 붙어요. 상대 AI도 스킬을 써요.',
-        'Mamba Mentality는 체력이 낮아도 집중력을 유지해서 피로 보정이 줄어요. The King의 Confidence 효과는 Confidence가 생기는 v1.4에서 추가돼요 (준비 중).'
+        'Mamba Mentality는 체력이 낮아도 집중력을 유지해서 피로 보정이 줄어요. The King은 코트 위 팀원 자신감도 올려 줘요 (클러치면 두 배).'
       ]
     },
     {
@@ -79,7 +79,16 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '7. 상대 팀과 AI',
+      title: '7. 자신감 · 흐름 (Confidence · Momentum)',
+      lines: [
+        `자신감: 선수마다 ${match.mental.confidence.start}에서 시작해요. 넣으면 +${match.mental.confidence.gain.make}(3점 +${match.mental.confidence.gain.threeMake}), 놓치면 ${match.mental.confidence.gain.miss}, 공을 빼앗기면 ${match.mental.confidence.gain.turnover}. 어시스트 · 스틸 · 블록 · 공격 리바운드로도 올라가요.`,
+        `자신감 구간: ${match.mental.confidence.tiers.map((t) => `${t.min}+ ${t.label}${t.bonus ? ` ${t.bonus > 0 ? '+' : ''}${t.bonus}%` : ''}`).join(' · ')}. 슛 · 돌파에 붙고(전술은 조금), 확률 근거에 노란 칩으로 나와요. 쿼터가 끝나면 조금씩 보통으로 돌아와요.`,
+        `흐름 게이지: 득점(1점당 ${match.mental.momentum.pointGain}) · 스틸 · 수비 리바운드 · 블록 · 덩크 · 앤드원으로 쌓이고, 공격이 끝날 때마다 조금씩 식어요.`,
+        `흐름 단계: ${match.mental.momentum.tiers.map((t) => `${t.at}+ ${t.label} +${t.bonus}%`).join(' · ')} (흐름을 가진 팀의 슛). 작전 타임을 부르면 상대 흐름이 ${Math.round(match.mental.momentum.timeoutKeep * 100)}%만 남아요. 상대 AI도 흐름이 넘어가면 작전 타임을 불러요.`
+      ]
+    },
+    {
+      title: '8. 상대 팀과 AI',
       lines: [
         '난이도가 높을수록 상대 선수 레벨이 높고, AI가 기대 득점이 높은 행동을 더 정확하게 골라요.',
         '팀마다 성향이 달라요: 고르게 공격 · 3점슛 위주 · 골밑 위주 · 에이스 위주.',
@@ -87,7 +96,7 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '8. 보상과 성장',
+      title: '9. 보상과 성장',
       lines: [
         `이기면 난이도에 따라 ${rewards.coin['1'].win}~${rewards.coin['4'].win} Coin, 져도 ${rewards.coin['1'].loss}~${rewards.coin['4'].loss} Coin을 받아요. Shard도 함께 받아요.`,
         `팀마다 처음 이기면 첫 승 보너스 +${rewards.firstWinBonus.coin} Coin · +${rewards.firstWinBonus.shard} Shard!`,
@@ -96,7 +105,7 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '9. 카드 모으기',
+      title: '10. 카드 모으기',
       lines: [
         '팩 상점에서 Coin으로 팩을 열어 카드를 모아요. 이미 가진 카드가 나오면 Shard와 중복 카드가 쌓여요.',
         '카드 상세에서 Shard로 훈련하고, 중복 카드로 한계 돌파를 하면 카드가 HOLO → PRISM → EX로 화려해져요.',

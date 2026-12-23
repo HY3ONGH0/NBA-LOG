@@ -2,6 +2,7 @@
 // matchClock.js : 경기 시간 · 쿼터 이름 · 기록 한 줄 (DOM 접근 없음, 순수 함수)
 // match.js에서 나눠 왔다. (v1.07)
 // =========================================
+import { applyMentalEvent } from './mental.js';
 
 /** 이번 쿼터(연장)의 전체 공격 수 (두 팀 합) */
 export function getPeriodLength(match, rules) {
@@ -40,4 +41,6 @@ export function addLog(match, rules, text, tone, dice = null, event = null) {
     ...(dice ? { prob: dice.prob, roll: dice.roll } : {}),
     ...(event ? { event } : {})
   });
+  // 사건마다 자신감 · 흐름이 바뀐다 (v1.4)
+  if (event) applyMentalEvent(match, rules, match.log[match.log.length - 1]);
 }

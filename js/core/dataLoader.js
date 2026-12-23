@@ -9,6 +9,7 @@ const DATA_FILES = {
   players: 'data/players.json',
   cards: 'data/cards.json',
   skills: 'data/skills.json',
+  synergies: 'data/synergies.json',
   franchises: 'data/franchises.json',
   packs: 'data/packs.json',
   growth: 'data/growth.json',
@@ -57,10 +58,13 @@ export async function loadGameData() {
 
   validateCards(data);
   validateSkills(data);
+  validateSynergies(data);
   validatePacks(data);
   validateTeams(data);
   // 경기 엔진은 규칙(match.json)만 받으므로, 스킬 정의를 규칙에 붙여 준다 (v1.1)
   data.match.skills = data.skillsById;
+  data.match.synergies = data.synergies; // 시너지 · 팀 케미 (v1.2)
+  data.match.franchises = data.franchisesById;
   return data;
 }
 
@@ -139,6 +143,24 @@ function validateSkills(data) {
       if (typeof effect.value !== 'number') throw new Error(`${where}의 ${effect.type} 효과에 숫자 value가 없습니다.`);
       const unknown = (effect.actions ?? []).find((id) => !SKILL_ACTIONS.includes(id));
       if (unknown) throw new Error(`${where}의 행동(${unknown})을 모릅니다.`);
+    }
+  }
+}
+
+/** synergies.json 검사 (v1.2): 선수 조합은 있는 선수인지, 효과는 스킬과 같은 모양인지 */
+function validateSynergies(data) {
+  const { chemistry, synergies } = data.synergies;
+  const groups = [...chemistry.levels.map((level) => ({ where: `팀 케미 Lv${level.level}`, effects: level.effects })), ...synergies.map((syn) => ({ where: syn.synergyId, effects: syn.effects }))];
+  for (const syn of synergies) {
+    if (!syn.players && !syn.condition) throw new Error(`synergies.json의 ${syn.synergyId}에 players나 condition이 있어야 합니다.`);
+    const unknown = (syn.players ?? []).find((id) => !data.playersById[id]);
+    if (unknown) throw new Error(`synergies.json의 ${syn.synergyId}가 없는 선수(${unknown})를 가리킵니다.`);
+  }
+  for (const { where, effects } of groups) {
+    for (const effect of effects) {
+      if (!SKILL_EFFECTS.includes(effect.type) || typeof effect.value !== 'number') throw new Error(`synergies.json ${where}의 효과(${effect.type})가 잘못됐습니다.`);
+      const bad = (effect.actions ?? []).find((id) => !SKILL_ACTIONS.includes(id));
+      if (bad) throw new Error(`synergies.json ${where}의 행동(${bad})을 모릅니다.`);
     }
   }
 }

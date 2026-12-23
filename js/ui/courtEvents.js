@@ -100,7 +100,7 @@ export function createEvents(kit) {
     if (!event.skills?.length || state.skipping) return;
     playSound('skill');
     const at = handOf(event.kind === 'block' ? event.side : entry.side, event.actor);
-    event.skills.forEach((name, index) => floatText(`✦ ${name}`, { x: at.x, y: at.y - 30 - index * 22 }, 'skill'));
+    event.skills.forEach((name, index) => floatText(name, { x: at.x, y: at.y - 30 - index * 22 }, name.startsWith('⚭') ? 'synergy' : 'skill'));
   }
 
   return { afterMade, playRebound, playBlock, playAndOne, playFastBreak, playTimeout, playScheme, playSkill, showSkills };

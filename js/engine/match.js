@@ -12,6 +12,7 @@ import { addLog } from './matchClock.js';
 import { schemeIds, applySchemeShift } from './defense.js';
 import { recordScore, recordShot, isHot, rollAndOne, rollBlock, isLastPossession, canCallTimeout, applyTimeout } from './flow.js';
 import { blockSkills, finishSkills, applySkillUse } from './skills.js';
+import { findSynergies } from './synergy.js';
 
 // 화면 코드가 예전처럼 match.js에서 가져다 쓸 수 있게
 export { getPeriodLength, getClockSeconds, getPeriodName, formatClock } from './matchClock.js';
@@ -56,6 +57,11 @@ export function createMatch(teams, rules, seed) {
     activeSkills: [],      // 이번 공격에 켠 액티브 스킬 [{ side, slot, skillId }] (v1.1 skills.js)
     skillUses: {},         // 액티브 스킬을 쓴 횟수 { home: { 'PG:step_back': 1 } }
     surge: null,           // 수비 성공 뒤 기세 스킬 (Intensity)
+    // 시너지 · 팀 케미 (v1.2 synergy.js): 경기 내내 같은 다섯 명이라 처음에 한 번만 찾는다
+    synergies: {
+      home: findSynergies(teams.home.roster, rules.synergies, rules.franchises),
+      away: findSynergies(teams.away.roster, rules.synergies, rules.franchises)
+    },
     score: { home: 0, away: 0 },
     box,
     log: [],
@@ -64,6 +70,10 @@ export function createMatch(teams, rules, seed) {
     finished: false
   };
   setUpPossession(match, rules);
+  for (const side of SIDES) {
+    const names = match.synergies[side].map((syn) => syn.name);
+    if (names.length) addLog(match, rules, `${teams[side].nameKo ?? teams[side].name} 시너지: ${names.join(' · ')}`, 'info', null, { kind: 'synergy', side, names });
+  }
   return match;
 }
 
@@ -101,7 +111,7 @@ export function takeAction(match, choice, rules) {
   const dice = { prob, roll: Math.floor(roll) }; // 기록에 남겨 누구나 확인할 수 있게
   next.lastEvent = { option, success, ...dice, side };
   // 이번 행동에 힘을 보탠 스킬 이름 (화면 연출 · 기록용, v1.1)
-  const skills = [...new Set(option.breakdown.filter((m) => m.kind === 'skill' && m.value > 0).map((m) => m.skill))];
+  const skills = [...new Set(option.breakdown.filter((m) => (m.kind === 'skill' || m.kind === 'synergy') && m.value > 0).map((m) => `${m.icon ?? '✦'} ${m.skill}`))];
   const skillText = skills.length ? ` [${skills.join(' · ')}]` : '';
   const withSkills = (event) => (skills.length ? { ...event, skills } : event);
 

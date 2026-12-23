@@ -92,6 +92,12 @@ export function createEvents(kit) {
     playSound('skill');
     const side = event.side ?? entry.side;
     await jump(side, event.actor);
+    if (event.legacy) {
+      // Legacy (v1.5): 레전드 전용 연출 — 금색 큰 배너
+      floatText('LEGACY', { x: handOf(side, event.actor).x, y: handOf(side, event.actor).y - 34 }, 'legacy');
+      await banner(`LEGACY · ${event.skill}`, `${who(side)} ${event.player} · 전설이 깨어난다!`, 'legacy', 1500);
+      return;
+    }
     const sub = event.passive ? entry.text.split('! ').slice(1).join('! ') : `${who(side)} ${event.player}${event.starName ? ` → ${event.starName} 전담 마크` : ' 발동!'}`;
     await banner(`✦ ${event.skill}`, sub, 'skill', event.passive ? 750 : 950);
   }

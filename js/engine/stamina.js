@@ -11,6 +11,8 @@
 // 숫자는 data/match.json의 stamina에 있다. 이름이 drain / recover / apply로 시작하는 함수는 match를 직접 바꾼다.
 // =========================================
 import { liveEffects, skillScaleOf } from './skills.js';
+import { clutchFatigueRelief } from './clutch.js';
+import { traitScale } from './personality.js';
 
 const SHOTS = ['three', 'mid', 'layup', 'dunk'];
 
@@ -111,8 +113,11 @@ export function fatiguePenalty(match, rules, side, slot) {
       }
     }
   }
-  const value = Math.round(tier.penalty * statScale(member, rules, s.penaltyFactor) * (1 - resist) * 10) / 10;
-  return { value, tier, value100, resistSkill };
+  // v1.5: 베테랑은 피로 영향이 줄고, 클러치 타임엔 clutch 수치만큼 일부 무시한다 (최대 절반)
+  const relief = clutchFatigueRelief(match, rules, member);
+  const scale = traitScale(member, rules, 'fatigueScale');
+  const value = Math.round(tier.penalty * statScale(member, rules, s.penaltyFactor) * (1 - resist) * scale * (1 - relief) * 10) / 10;
+  return { value, tier, value100, resistSkill, relief };
 }
 
 /**
@@ -129,7 +134,7 @@ export function fatigueModifiers(match, rules, id, isPlay = false) {
   const share = isPlay ? s.playShare : 1;
   const mine = fatiguePenalty(match, rules, side, match.ball);
   if (mine.value) {
-    const resist = mine.resistSkill ? ` · ✦ ${mine.resistSkill}` : '';
+    const resist = (mine.resistSkill ? ` · ✦ ${mine.resistSkill}` : '') + (mine.relief ? ` · 클러치 -${Math.round(mine.relief * 100)}%` : '');
     modifiers.push({ kind: 'fatigue', label: `체력 ${Math.round(mine.value100)} ${mine.tier.label}${resist}`, value: round1(mine.value * share) });
   }
   const defenderSlot = SHOTS.includes(id) && (id === 'layup' || id === 'dunk') ? rimProtectorSlot(match.teams[defSide]) : match.ball;

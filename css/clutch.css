@@ -1,0 +1,73 @@
+/* =========================================
+   clutch.css : 클러치 · 성격 · Legacy (v1.5)
+   ========================================= */
+:root {
+  --legacy: #ffcf4a;
+  --legacy-deep: #7a5200;
+  --clutch: #ff9f43;
+  --trait: #9fd3ff;
+}
+
+/* ----- 확률 근거 칩 ----- */
+.chip-b.chip-b--clutch { background: #2c1a08; color: var(--clutch); }
+.chip-b.chip-b--clutch.is-minus { background: #1d1a24; color: #b9a8d6; }
+.chip-b.chip-b--trait { background: #0f2230; color: var(--trait); }
+
+/* ----- 공 가진 선수: 성격 꼬리표 ----- */
+.trait-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.trait-tag {
+  padding: 0 6px;
+  border: 1px solid rgba(159, 211, 255, 0.4);
+  color: var(--trait);
+  font-size: 11px;
+  line-height: 16px;
+}
+.trait-tag--clutch { border-color: var(--clutch); color: var(--clutch); font-weight: 700; }
+
+/* ----- Legacy 버튼 · 꼬리표 ----- */
+.action.action--legacy {
+  border-color: var(--legacy);
+  background: linear-gradient(135deg, rgba(255, 207, 74, 0.18), rgba(122, 82, 0, 0.25));
+}
+.action.action--legacy .action__name { color: var(--legacy); }
+.action.action--legacy:not(:disabled) { animation: legacy-glow 1.2s ease-in-out infinite alternate; }
+.action.action--legacy:disabled { opacity: 0.55; }
+.skill-tag.skill-tag--legacy { border-color: var(--legacy); }
+.skill-tag.skill-tag--legacy b { color: var(--legacy); }
+@keyframes legacy-glow {
+  from { box-shadow: 0 0 0 rgba(255, 207, 74, 0); }
+  to { box-shadow: 0 0 14px rgba(255, 207, 74, 0.6); }
+}
+
+/* ----- Legacy 연출 ----- */
+.fx-banner--legacy {
+  color: var(--legacy);
+  text-shadow: 0 0 12px rgba(255, 207, 74, 0.8), 2px 2px 0 #000;
+  letter-spacing: 0.04em;
+}
+.fx-float--legacy { color: var(--legacy); font-family: var(--font-title); font-size: 22px; text-shadow: 0 0 10px var(--legacy-deep), 1px 1px 0 #000; }
+
+/* ----- 카드 상세: 클러치 · 성격 · Legacy ----- */
+.character { display: grid; gap: 8px; }
+.character__clutch { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; }
+.character__label { color: var(--text-muted); font-size: 12px; }
+.character__bar { position: relative; width: 120px; height: 8px; background: rgba(255, 255, 255, 0.1); }
+.character__fill { position: absolute; inset: 0 auto 0 0; background: var(--clutch); }
+.character__note { flex-basis: 100%; color: var(--text-muted); font-size: 12px; }
+.trait-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.trait { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 13px; }
+.trait b { color: var(--trait); }
+.trait span { color: var(--text-muted); }
+.legacy-box {
+  padding: 8px 10px;
+  border: 1px solid var(--legacy);
+  background: linear-gradient(135deg, rgba(255, 207, 74, 0.12), rgba(0, 0, 0, 0));
+}
+.legacy-box p { margin: 0; }
+.legacy-box__name { color: var(--legacy); font-weight: 800; }
+.legacy-box__desc { font-size: 13px; }
+.legacy-box__note { color: var(--text-muted); font-size: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .action.action--legacy:not(:disabled) { animation: none; }
+}

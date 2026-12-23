@@ -5,7 +5,8 @@
 // 계산은 js/engine/skills.js가 하고, 여기서는 보여 주기만 한다.
 // =========================================
 import { el } from './dom.js';
-import { activeSkillOptions, skillsOf, isSkillActive, skillUsesLeft } from '../engine/skills.js';
+import { skillsOf, isSkillActive } from '../engine/skills.js';
+import { activeSkillOptions, skillUsesLeft } from '../engine/activeSkills.js';
 import { synergiesOf } from '../engine/synergy.js';
 import { createSynergyTags } from './synergyPanel.js';
 
@@ -20,8 +21,9 @@ export function createSkillRow(match, rules, mode, onUse) {
   const buttons = options.map((option) => {
     const name = option.member.player.nameKo;
     const sub = option.active ? '이번 공격에 사용 중' : option.usable ? `남은 횟수 ${option.left}/${option.skill.uses}` : option.reason;
+    const legacy = option.skill.legacy; // Legacy (v1.5): 금색 버튼
     const button = el('button', {
-      className: `action action--skill${option.active ? ' is-on' : ''}`,
+      className: `action action--skill${legacy ? ' action--legacy' : ''}${option.active ? ' is-on' : ''}`,
       attrs: {
         type: 'button',
         disabled: !option.usable,
@@ -30,7 +32,7 @@ export function createSkillRow(match, rules, mode, onUse) {
         'aria-label': `스킬 ${option.skill.name} (${name}), ${sub}`
       }
     }, [
-      el('span', { className: 'action__name', text: `✦ ${option.skill.name}` }),
+      el('span', { className: 'action__name', text: legacy ? `★ LEGACY ${option.skill.name}` : `✦ ${option.skill.name}` }),
       el('span', { className: 'action__pct num', text: `${option.left}/${option.skill.uses}` }),
       el('span', { className: 'action__sub', text: `${name} · ${sub}` })
     ]);
@@ -53,8 +55,8 @@ export function createSkillTags(match, rules, side, slot) {
     const active = skill.type === 'active';
     const on = active && isSkillActive(match, side, slot, skill.skillId);
     const kind = active ? `액티브 ${skillUsesLeft(match, side, slot, skill)}/${skill.uses}` : '패시브';
-    return el('li', { className: `skill-tag${active ? ' skill-tag--active' : ''}${on ? ' is-on' : ''}`, attrs: { title: skill.description } }, [
-      el('b', { text: `✦ ${skill.name}` }),
+    return el('li', { className: `skill-tag${active ? ' skill-tag--active' : ''}${skill.legacy ? ' skill-tag--legacy' : ''}${on ? ' is-on' : ''}`, attrs: { title: skill.description } }, [
+      el('b', { text: skill.legacy ? `★ ${skill.name}` : `✦ ${skill.name}` }),
       el('span', { className: 'skill-tag__kind', text: on ? '사용 중' : kind })
     ]);
   }), ...synergyTags]);

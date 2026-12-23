@@ -11,6 +11,8 @@
 // 숫자는 data/match.json의 mental에 있다. 이름이 apply / push / decay / drift / cut로 시작하는 함수는 match를 직접 바꾼다.
 // =========================================
 
+import { traitScale, bestTeamTrait } from './personality.js';
+
 const SHOTS = ['three', 'mid', 'layup', 'dunk'];
 
 // ---------- Confidence ----------
@@ -41,6 +43,7 @@ export function createConfidence(teams, rules) {
 /** 한 선수의 자신감을 바꾼다 (0~100) */
 export function applyConfidence(match, rules, side, member, amount) {
   if (!rules.mental || !member || !amount) return;
+  if (amount < 0) amount *= traitScale(member, rules, 'confidenceLoss'); // 침착: 덜 떨어진다 (v1.5)
   const sideConfidence = { ...(match.confidence?.[side] ?? {}) };
   const now = sideConfidence[member.card.cardId] ?? rules.mental.confidence.start;
   sideConfidence[member.card.cardId] = Math.round(clamp(now + amount, 0, 100) * 10) / 10;
@@ -86,6 +89,9 @@ export function momentumTier(match, rules, side) {
 /** side 팀 쪽으로 흐름을 민다 */
 export function pushMomentum(match, rules, side, amount) {
   if (!rules.mental || !amount) return;
+  // 리더 (v1.5): 상대 팀 코트에 리더가 있으면 그 팀에서 멀어지는 흐름이 줄어든다
+  const guard = bestTeamTrait(match, rules, side === 'home' ? 'away' : 'home', 'momentumGuard');
+  if (guard) amount *= 1 - guard.trait.momentumGuard;
   const signed = side === 'home' ? amount : -amount;
   match.momentum = Math.round(clamp(momentumValue(match) + signed, -100, 100) * 10) / 10;
 }
@@ -175,6 +181,17 @@ export function applySkillConfidence(match, rules, side, slot, skill, clutch = f
     if (other !== slot) applyConfidence(match, rules, side, member, value);
   }
   return value;
+}
+
+/**
+ * 흐름 스킬 (v1.5 Legacy: The King · Showtime): 쓰는 순간 우리 팀 쪽으로 흐름을 민다
+ * @returns {number} 민 양 (없으면 0)
+ */
+export function applySkillMomentum(match, rules, side, skill) {
+  const effect = (skill.effects ?? []).find((e) => e.type === 'momentum');
+  if (!effect || !rules.mental) return 0;
+  pushMomentum(match, rules, side, effect.value);
+  return effect.value;
 }
 
 // ---------- 확률 보정 ----------

@@ -18,6 +18,8 @@ import { TACTIC_IDS, pickPartner } from './tactics.js';
 import { schemeModifiers } from './defense.js';
 import { flowModifiers } from './flow.js';
 import { mentalModifiers } from './mental.js';
+import { clutchModifiers } from './clutch.js';
+import { personalityModifiers } from './personality.js';
 import { skillModifiers } from './skills.js';
 import { fatigueModifiers } from './stamina.js';
 
@@ -141,7 +143,7 @@ function computeOption(id, ctx, target = null) {
     modifiers.push({ kind: 'situation', label: '공격 시간 압박', value: table.lastActionPressure });
   }
   // v1.07: 상대 수비 작전 · 흐름(런) · 핫핸드 · 속공
-  modifiers.push(...schemeModifiers(match, rules, id, false), ...flowModifiers(match, rules, id), ...skillModifiers(match, rules, id, false), ...fatigueModifiers(match, rules, id, false), ...mentalModifiers(match, rules, id, false));
+  modifiers.push(...schemeModifiers(match, rules, id, false), ...flowModifiers(match, rules, id), ...skillModifiers(match, rules, id, false), ...fatigueModifiers(match, rules, id, false), ...mentalModifiers(match, rules, id, false), ...personalityModifiers(match, rules, id, false), ...clutchModifiers(match, rules, id, false));
 
   // 6) 보정 합계는 ±한도 안에서
   return finishOption({ id, kind: id === 'drive' ? 'drive' : id === 'pass' ? 'pass' : 'shot', label: def.label, points: rules.points[id] ?? 0, base, breakdown, modifiers, table, target, ctx });
@@ -176,7 +178,7 @@ function computePlay(id, ctx) {
   modifiers.push({ kind: 'defense', label: `수비 ${defender.player.nameKo} ${labelOf(tactic.defense.stat)} ${defValue}`, value: -(defValue - table.statCenter) * tactic.defense.factor });
   const fit = getFit(handler.player, match.ball);
   if (table.positionFit[fit]) modifiers.push({ kind: 'position', label: fit === 'sub' ? '부 포지션' : '포지션 밖', value: table.positionFit[fit] });
-  modifiers.push(...schemeModifiers(match, rules, id, true), ...flowModifiers(match, rules, id), ...skillModifiers(match, rules, id, true), ...fatigueModifiers(match, rules, id, true), ...mentalModifiers(match, rules, id, true));
+  modifiers.push(...schemeModifiers(match, rules, id, true), ...flowModifiers(match, rules, id), ...skillModifiers(match, rules, id, true), ...fatigueModifiers(match, rules, id, true), ...mentalModifiers(match, rules, id, true), ...personalityModifiers(match, rules, id, true), ...clutchModifiers(match, rules, id, true));
 
   const option = finishOption({ id, kind: 'play', label: tactic.label, points: 0, base, breakdown, modifiers, table, target: partnerSlot ?? null, ctx });
   option.label = partner ? `${tactic.label} · ${partner.player.nameKo}` : tactic.label;

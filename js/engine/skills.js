@@ -25,6 +25,7 @@
 // 액티브 스킬: type 'active', uses(경기당 횟수), side('offense' 공격 때 · 'defense' 상대 공격이 시작될 때),
 //   withBall(공을 잡았을 때만), activate(쓰는 순간: open 자신 오픈 +n, starOpen 상대 에이스 오픈 +n)
 //   쓴 공격 동안만 effects가 켜진다. 이름이 apply로 시작하는 함수는 match를 직접 바꾼다.
+//   (v1.5: 액티브 스킬 사용 · 남은 횟수는 activeSkills.js로 옮겼다. Legacy도 액티브 스킬처럼 처리한다)
 // v1.2: 시너지 · 팀 케미(synergy.js)의 효과도 같은 해석기로 처리한다. (칩 아이콘 ⚭, 희귀도 배율 없음)
 // =========================================
 import { isClutch } from './flow.js';
@@ -35,9 +36,11 @@ import { synergyEffectsFor, capSynergies } from './synergy.js';
 
 const SHOTS = ['three', 'mid', 'layup', 'dunk'];
 
-/** 선수 카드의 스킬 정의 목록 */
+/** 선수 카드의 스킬 정의 목록 + 레전드 선수의 Legacy (v1.5, data/legacies.json) */
 export function skillsOf(member, rules) {
-  return (member?.card?.skills ?? []).map((id) => rules.skills?.[id]).filter(Boolean);
+  const list = (member?.card?.skills ?? []).map((id) => rules.skills?.[id]).filter(Boolean);
+  const legacy = rules.legacies?.[member?.player?.legacyId];
+  return legacy ? [...list, legacy] : list;
 }
 
 export function isSkillActive(match, side, slot, skillId) {
@@ -76,7 +79,7 @@ function inFinalPossessions(match, rules, count) {
   return match.period >= rules.periods && getPeriodLength(match, rules) - match.periodPossessions <= count;
 }
 
-function conditionMet(when, match, rules, slot) {
+export function conditionMet(when, match, rules, slot) {
   if (!when) return true;
   if (when.afterPass && !match.lastPasser) return false;
   if (when.afterDrive && match.lastMove !== 'drive') return false;
@@ -238,61 +241,4 @@ export function stopSurge(match, rules, side) {
     if (found) return { side, slot, name: found.member.player.nameKo, skill: found.skill.name, value: valueOf(found.effect, match, rules, found.scale) };
   }
   return null;
-}
-
-// ---------- 액티브 스킬 ----------
-export function skillUsesLeft(match, side, slot, skill) {
-  return skill.uses - (match.skillUses?.[side]?.[`${slot}:${skill.skillId}`] ?? 0);
-}
-
-/**
- * side 팀이 가진 액티브 스킬과 지금 쓸 수 있는지
- * @returns {{ slot:string, skill:object, member:object, left:number, usable:boolean, reason:string, active:boolean }[]}
- */
-export function activeSkillOptions(match, rules, side) {
-  const list = [];
-  if (!rules.skills) return list;
-  for (const [slot, member] of Object.entries(match.teams[side].roster)) {
-    for (const skill of skillsOf(member, rules)) {
-      if (skill.type !== 'active') continue;
-      const left = skillUsesLeft(match, side, slot, skill);
-      const active = isSkillActive(match, side, slot, skill.skillId);
-      list.push({ slot, skill, member, left, active, ...usability(match, side, slot, skill, left, active) });
-    }
-  }
-  return list;
-}
-
-function usability(match, side, slot, skill, left, active) {
-  const no = (reason) => ({ usable: false, reason });
-  if (match.finished) return no('경기 종료');
-  if (active) return no('이번 공격에 사용 중');
-  if (left <= 0) return no('이번 경기에서 다 썼어요');
-  if (skill.side === 'offense') {
-    if (match.offense !== side) return no('내 공격 때만');
-    if (skill.withBall && match.ball !== slot) return no('공을 잡았을 때만');
-  } else {
-    if (match.offense === side) return no('상대 공격 때만');
-    if (match.actionsUsed > 0 || match.scheme) return no('상대 공격이 시작될 때만 (수비 작전 전)');
-  }
-  return { usable: true, reason: '' };
-}
-
-/** 액티브 스킬 사용 (match를 직접 바꿈). 못 쓰면 오류 */
-export function applySkillUse(match, rules, side, slot, skillId) {
-  const option = activeSkillOptions(match, rules, side).find((o) => o.slot === slot && o.skill.skillId === skillId);
-  if (!option || !option.usable) throw new Error(`스킬을 쓸 수 없습니다: ${skillId} (${option?.reason ?? '없는 스킬'})`);
-  const key = `${slot}:${skillId}`;
-  const sideUses = { ...(match.skillUses?.[side] ?? {}) };
-  sideUses[key] = (sideUses[key] ?? 0) + 1;
-  match.skillUses = { ...(match.skillUses ?? {}), [side]: sideUses };
-  match.activeSkills = [...(match.activeSkills ?? []), { side, slot, skillId }];
-  const activate = option.skill.activate ?? {};
-  if (activate.open) setOpen(match, slot, openOf(match, slot) + activate.open);
-  let star = null;
-  if (activate.starOpen) {
-    star = findStar(match.teams[match.offense]);
-    setOpen(match, star, openOf(match, star) + activate.starOpen);
-  }
-  return { skill: option.skill, member: option.member, star };
 }

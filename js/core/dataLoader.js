@@ -9,6 +9,7 @@ const DATA_FILES = {
   players: 'data/players.json',
   cards: 'data/cards.json',
   skills: 'data/skills.json',
+  legacies: 'data/legacies.json',
   synergies: 'data/synergies.json',
   franchises: 'data/franchises.json',
   packs: 'data/packs.json',
@@ -61,10 +62,12 @@ export async function loadGameData() {
   validateSynergies(data);
   validatePacks(data);
   validateTeams(data);
+  validatePlayers(data);
   // 경기 엔진은 규칙(match.json)만 받으므로, 스킬 정의를 규칙에 붙여 준다 (v1.1)
   data.match.skills = data.skillsById;
   data.match.synergies = data.synergies; // 시너지 · 팀 케미 (v1.2)
   data.match.franchises = data.franchisesById;
+  data.match.legacies = buildLegacies(data.legacies); // Legacy (v1.5): 액티브 스킬처럼 쓰는 레전드 전용 능력
   return data;
 }
 
@@ -127,7 +130,7 @@ function validatePacks(data) {
 }
 
 // 스킬 해석기(js/engine/skills.js)가 아는 효과 종류
-const SKILL_EFFECTS = ['prob', 'tightResist', 'assist', 'team', 'defense', 'block', 'blockResist', 'rebound', 'andOne', 'freeThrow', 'stop', 'fatigueResist', 'confidence'];
+const SKILL_EFFECTS = ['prob', 'tightResist', 'assist', 'team', 'defense', 'block', 'blockResist', 'rebound', 'andOne', 'freeThrow', 'stop', 'fatigueResist', 'confidence', 'momentum'];
 const SKILL_ACTIONS = ['three', 'mid', 'layup', 'dunk', 'drive', 'pass', 'shot', 'play'];
 
 /** skills.json의 조건 + 효과가 해석기가 아는 모양인지 검사한다 (v1.1) */
@@ -187,4 +190,48 @@ function indexBy(list, key) {
   const map = {};
   for (const item of list) map[item[key]] = item;
   return map;
+}
+
+/**
+ * Legacy (v1.5): legacies.json 한 줄 → 액티브 스킬 모양. 경기당 1번, 공격 때, 클러치 타임에만.
+ * skillId는 카드 스킬과 겹치지 않게 legacy_ 를 붙인다. (legacyId로 찾는다)
+ */
+function buildLegacies(list) {
+  const result = {};
+  for (const legacy of list) {
+    result[legacy.legacyId] = {
+      ...legacy,
+      skillId: `legacy_${legacy.legacyId}`,
+      type: 'active',
+      legacy: true,
+      uses: 1,
+      side: 'offense',
+      requires: { clutch: true },
+      requiresText: '클러치 타임에만'
+    };
+  }
+  return result;
+}
+
+/** players.json 검사 (v1.5): clutch 수치 · 성격 · Legacy가 있는 값인지 */
+function validatePlayers(data) {
+  const traits = data.match.personality ?? {};
+  const legacies = new Set(data.legacies.map((l) => l.legacyId));
+  for (const player of data.players) {
+    const where = `players.json의 ${player.playerId}`;
+    if (player.clutch !== undefined && !(player.clutch >= 0 && player.clutch <= 100)) throw new Error(`${where}의 clutch는 0~100이어야 합니다.`);
+    for (const id of player.personality ?? []) {
+      if (!traits[id]) throw new Error(`${where}의 성격(${id})이 match.json의 personality에 없습니다.`);
+    }
+    if (player.legacyId && !legacies.has(player.legacyId)) throw new Error(`${where}의 Legacy(${player.legacyId})가 legacies.json에 없습니다.`);
+  }
+  for (const legacy of data.legacies) {
+    const where = `legacies.json의 ${legacy.legacyId}`;
+    if (data.playersById[legacy.playerId]?.legacyId !== legacy.legacyId) throw new Error(`${where}의 선수(${legacy.playerId})에게 legacyId가 없습니다.`);
+    for (const effect of legacy.effects ?? []) {
+      if (!SKILL_EFFECTS.includes(effect.type) || typeof effect.value !== 'number') throw new Error(`${where}의 효과(${effect.type})가 잘못됐습니다.`);
+      const bad = (effect.actions ?? []).find((id) => !SKILL_ACTIONS.includes(id));
+      if (bad) throw new Error(`${where}의 행동(${bad})을 모릅니다.`);
+    }
+  }
 }

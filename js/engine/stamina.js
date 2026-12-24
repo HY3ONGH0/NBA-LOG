@@ -10,6 +10,7 @@
 // - 선수 STAMINA 능력치가 높을수록 덜 지치고 피로 보정도 작다.
 // 숫자는 data/match.json의 stamina에 있다. 이름이 drain / recover / apply로 시작하는 함수는 match를 직접 바꾼다.
 // =========================================
+import { drainScaleOf } from './strategy.js';
 import { liveEffects, skillScaleOf } from './skills.js';
 import { clutchFatigueRelief } from './clutch.js';
 import { traitScale } from './personality.js';
@@ -68,7 +69,8 @@ export function drainPossession(match, rules) {
   if (!s) return;
   for (const side of ['home', 'away']) {
     const team = match.teams[side];
-    for (const member of Object.values(team.roster)) change(match, side, member, -s.drainPerPossession * statScale(member, rules, s.drainFactor));
+    const scale = drainScaleOf(match, rules, side); // 런앤건은 더 지친다 (v1.6)
+    for (const member of Object.values(team.roster)) change(match, side, member, -s.drainPerPossession * scale * statScale(member, rules, s.drainFactor));
     for (const member of team.bench ?? []) change(match, side, member, s.benchRecoverPerPossession);
   }
 }

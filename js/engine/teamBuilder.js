@@ -31,7 +31,7 @@ export function buildOpponentTeam(teamDef, data) {
   for (const slot of data.config.positions) roster[slot] = { slot, ...grownMember(teamDef.roster[slot], data) };
   // 벤치 (v1.3)
   const bench = (teamDef.bench ?? []).map((entry) => ({ slot: null, ...grownMember(entry, data) }));
-  return { teamId: teamDef.teamId, name: teamDef.name, nameKo: teamDef.nameKo, color: teamDef.color, trim: teamDef.trim, side: 'away', style: teamDef.style, difficulty: teamDef.difficulty, roster, bench };
+  return { teamId: teamDef.teamId, name: teamDef.name, nameKo: teamDef.nameKo, color: teamDef.color, trim: teamDef.trim, side: 'away', style: teamDef.style, strategy: teamDef.strategy ?? 'balanced', difficulty: teamDef.difficulty, roster, bench };
 }
 
 /** teams.json의 카드 하나: 정해진 레벨 · 돌파만큼 능력치가 오른다 */

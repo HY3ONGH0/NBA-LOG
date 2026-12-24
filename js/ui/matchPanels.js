@@ -15,6 +15,7 @@ import { createTraitTags } from './clutchPanel.js';
 import { soundOn } from './sound.js';
 import { createSkillRow, createSkillTags } from './skillPanel.js';
 import { createBenchButton } from './benchPanel.js';
+import { createStrategyButton } from './strategyPanel.js';
 import { staminaOf, tierOf } from '../engine/stamina.js';
 
 /** 확률과 주사위 값 (주사위가 확률보다 작으면 성공) */
@@ -119,7 +120,7 @@ function createPlaybackControls(view, match, rules) {
       attrs: { type: 'button', disabled: !canCallTimeout(final, rules, 'home') || Boolean(view.meter), title: '상대 흐름(연속 득점)을 끊어요. 공격 · 수비가 시작될 때만 쓸 수 있어요.' }
     });
     timeout.addEventListener('click', () => view.onTimeout());
-    return el('div', { className: 'situation__controls' }, [speedButton, soundButton, timeout, createBenchButton(final, rules, view), createAssistButton(view.onAssist, final.offense === 'away')]);
+    return el('div', { className: 'situation__controls' }, [speedButton, soundButton, timeout, createStrategyButton(final, rules, view), createBenchButton(final, rules, view), createAssistButton(view.onAssist, final.offense === 'away')]);
   }
   const skip = el('button', { className: 'chip-button situation__skip', text: '건너뛰기 ▶▶', attrs: { type: 'button' } });
   skip.addEventListener('click', () => view.onSkip());

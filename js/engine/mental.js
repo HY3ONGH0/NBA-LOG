@@ -11,6 +11,7 @@
 // 숫자는 data/match.json의 mental에 있다. 이름이 apply / push / decay / drift / cut로 시작하는 함수는 match를 직접 바꾼다.
 // =========================================
 
+import { coachValue } from './coach.js';
 import { traitScale, bestTeamTrait } from './personality.js';
 
 const SHOTS = ['three', 'mid', 'layup', 'dunk'];
@@ -44,6 +45,7 @@ export function createConfidence(teams, rules) {
 export function applyConfidence(match, rules, side, member, amount) {
   if (!rules.mental || !member || !amount) return;
   if (amount < 0) amount *= traitScale(member, rules, 'confidenceLoss'); // 침착: 덜 떨어진다 (v1.5)
+  else amount *= coachValue(match, rules, side, 'confidenceGain', 1); // 필 잭슨: 더 잘 오른다 (v1.7)
   const sideConfidence = { ...(match.confidence?.[side] ?? {}) };
   const now = sideConfidence[member.card.cardId] ?? rules.mental.confidence.start;
   sideConfidence[member.card.cardId] = Math.round(clamp(now + amount, 0, 100) * 10) / 10;

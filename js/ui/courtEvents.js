@@ -87,6 +87,11 @@ export function createEvents(kit) {
     await banner(`수비: ${event.label}`, `${who(event.defense)} 수비 작전`, event.defense === 'home' ? 'info' : 'miss', 750);
   }
 
+  /** 전략 변경 (v1.6) */
+  async function playStrategy(entry, event) {
+    await banner(`전략: ${event.label}`, `${who(event.side)} 공격 전략을 바꿨어요`, event.side === 'home' ? 'info' : 'miss', 800);
+  }
+
   /** 액티브 스킬 발동 · 기세 스킬 (v1.1) */
   async function playSkill(entry, event) {
     playSound('skill');
@@ -110,5 +115,5 @@ export function createEvents(kit) {
     event.skills.forEach((name, index) => floatText(name, { x: at.x, y: at.y - 30 - index * 22 }, name.startsWith('⚭') ? 'synergy' : 'skill'));
   }
 
-  return { afterMade, playRebound, playBlock, playAndOne, playFastBreak, playTimeout, playScheme, playSkill, showSkills };
+  return { afterMade, playRebound, playBlock, playAndOne, playFastBreak, playTimeout, playScheme, playStrategy, playSkill, showSkills };
 }

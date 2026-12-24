@@ -7,8 +7,9 @@ import { getGrownStats } from './growth.js';
  * 내 팀: 라인업 + 성장이 반영된 카드
  * @param {object} lineup - { PG: cardId, ... }
  * @param {(cardId:string) => object} resolveCard - 성장이 반영된 카드를 돌려주는 함수
+ * @param {string|null} [coachId] - 감독 (v1.7, data/coaches.json)
  */
-export function buildMyTeam(lineup, resolveCard, data, rules) {
+export function buildMyTeam(lineup, resolveCard, data, rules, coachId = null) {
   const roster = {};
   for (const slot of data.config.positions) {
     const card = resolveCard(lineup[slot]);
@@ -20,7 +21,10 @@ export function buildMyTeam(lineup, resolveCard, data, rules) {
     return { slot: null, card, player: data.playersById[card.playerId], stats: card.stats };
   });
   // lineup: 처음 라인업 (경기가 끝난 뒤 보상 · 다시 하기에 쓴다. 교체로 roster가 바뀌어도 그대로)
-  return { ...rules.myTeam, side: 'home', roster, bench, lineup: { ...lineup } };
+  // 감독 (v1.7): 전략은 감독이 잘 쓰는 전략으로 시작 (감독이 없으면 rules.myTeam.strategy)
+  const coach = coachId && data.coachesById?.[coachId] ? coachId : null;
+  const strategy = (coach && data.coachesById[coach].favoredStrategy) || rules.myTeam.strategy;
+  return { ...rules.myTeam, strategy, coach, side: 'home', roster, bench, lineup: { ...lineup } };
 }
 
 /**
@@ -31,7 +35,7 @@ export function buildOpponentTeam(teamDef, data) {
   for (const slot of data.config.positions) roster[slot] = { slot, ...grownMember(teamDef.roster[slot], data) };
   // 벤치 (v1.3)
   const bench = (teamDef.bench ?? []).map((entry) => ({ slot: null, ...grownMember(entry, data) }));
-  return { teamId: teamDef.teamId, name: teamDef.name, nameKo: teamDef.nameKo, color: teamDef.color, trim: teamDef.trim, side: 'away', style: teamDef.style, difficulty: teamDef.difficulty, roster, bench };
+  return { teamId: teamDef.teamId, name: teamDef.name, nameKo: teamDef.nameKo, color: teamDef.color, trim: teamDef.trim, side: 'away', style: teamDef.style, strategy: teamDef.strategy ?? 'balanced', coach: teamDef.coach ?? null, difficulty: teamDef.difficulty, roster, bench };
 }
 
 /** teams.json의 카드 하나: 정해진 레벨 · 돌파만큼 능력치가 오른다 */

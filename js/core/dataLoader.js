@@ -10,6 +10,7 @@ const DATA_FILES = {
   cards: 'data/cards.json',
   skills: 'data/skills.json',
   legacies: 'data/legacies.json',
+  coaches: 'data/coaches.json',
   synergies: 'data/synergies.json',
   franchises: 'data/franchises.json',
   packs: 'data/packs.json',
@@ -56,6 +57,7 @@ export async function loadGameData() {
   data.cardsById = indexBy(data.cards, 'cardId');
   data.skillsById = indexBy(data.skills, 'skillId');
   data.franchisesById = indexBy(data.franchises, 'teamId');
+  data.coachesById = indexBy(data.coaches, 'coachId');
 
   validateCards(data);
   validateSkills(data);
@@ -63,11 +65,13 @@ export async function loadGameData() {
   validatePacks(data);
   validateTeams(data);
   validatePlayers(data);
+  validateCoaches(data);
   // 경기 엔진은 규칙(match.json)만 받으므로, 스킬 정의를 규칙에 붙여 준다 (v1.1)
   data.match.skills = data.skillsById;
   data.match.synergies = data.synergies; // 시너지 · 팀 케미 (v1.2)
   data.match.franchises = data.franchisesById;
   data.match.legacies = buildLegacies(data.legacies); // Legacy (v1.5): 액티브 스킬처럼 쓰는 레전드 전용 능력
+  data.match.coaches = data.coachesById; // 감독 (v1.7)
   return data;
 }
 
@@ -184,6 +188,25 @@ function validateTeams(data) {
       if (!data.cardsById[entry.cardId]) throw new Error(`teams.json의 ${team.teamId} 팀 벤치 카드(${entry.cardId})가 없습니다.`);
     }
   }
+}
+
+/** 감독 (v1.7): 효과 종류 · 칸 · 주 전략, 상대 팀 감독 · 처음 감독이 있는지 */
+function validateCoaches(data) {
+  const strategies = data.match.strategies?.list ?? {};
+  for (const coach of data.coaches) {
+    const where = `coaches.json의 ${coach.coachId}`;
+    if (coach.favoredStrategy && !strategies[coach.favoredStrategy]) throw new Error(`${where}의 주 전략(${coach.favoredStrategy})이 없습니다.`);
+    for (const effect of coach.effects ?? []) {
+      if (!SKILL_EFFECTS.includes(effect.type) || typeof effect.value !== 'number') throw new Error(`${where}의 효과(${effect.type})가 잘못됐습니다.`);
+      if (effect.positions?.some((p) => !data.config.positions.includes(p))) throw new Error(`${where}의 칸(${effect.positions})이 잘못됐습니다.`);
+    }
+  }
+  for (const team of data.teams) {
+    if (team.coach && !data.coachesById[team.coach]) throw new Error(`teams.json의 ${team.teamId} 팀 감독(${team.coach})이 없습니다.`);
+    if (team.strategy && !strategies[team.strategy]) throw new Error(`teams.json의 ${team.teamId} 팀 전략(${team.strategy})이 없습니다.`);
+  }
+  const starter = data.config.economy.starterCoach;
+  if (starter && !data.coachesById[starter]) throw new Error(`config.json의 처음 감독(${starter})이 없습니다.`);
 }
 
 function indexBy(list, key) {

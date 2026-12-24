@@ -6,6 +6,7 @@
 // - 앤드원 · 블록 · 버저비터 · 클러치 타임
 // 숫자는 data/match.json의 flow에 있다. 이름이 apply / record / roll로 시작하는 함수는 match를 직접 바꾼다.
 // =========================================
+import { fastBreakChanceBonus } from './strategy.js';
 import { applyFormation, applySpot, setOpen } from './movement.js';
 import { getPeriodLength } from './matchClock.js';
 import { traitScale, traitWith } from './personality.js';
@@ -94,7 +95,8 @@ export function rollFastBreak(match, rules, rng, slot) {
   const fb = rules.flow.fastBreak;
   const offense = match.teams[match.offense];
   const defense = match.teams[match.offense === 'home' ? 'away' : 'home'];
-  const chance = clamp(fb.base + (average(offense, 'SPEED') - average(defense, 'SPEED')) * fb.speedFactor, fb.min, fb.max);
+  const bonus = fastBreakChanceBonus(match, rules, match.offense); // 런앤건이면 속공이 더 자주 (v1.6)
+  const chance = clamp(fb.base + bonus + (average(offense, 'SPEED') - average(defense, 'SPEED')) * fb.speedFactor, fb.min, fb.max + bonus);
   if (rng.next() * 100 >= chance) return false;
   match.fastBreak = { slot: ['PG', 'SG', 'SF'].includes(slot) ? slot : 'PG' };
   return true;

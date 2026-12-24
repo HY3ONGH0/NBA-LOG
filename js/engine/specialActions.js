@@ -12,12 +12,14 @@ import { applySkillUse } from './activeSkills.js';
 import { recoverTimeout } from './stamina.js';
 import { applySubstitution } from './bench.js';
 import { cutMomentum, applySkillConfidence, applySkillMomentum } from './mental.js';
+import { applyStrategy, refreshStrategyChanges, strategyList } from './strategy.js';
 
-export const SPECIAL_IDS = ['defense', 'timeout', 'skill', 'sub'];
+export const SPECIAL_IDS = ['defense', 'timeout', 'skill', 'sub', 'strategy'];
 
 /**
- * @param {{ id:'defense'|'timeout'|'skill'|'sub', target:string, side?:string, slot?:string, bench?:number }} choice
+ * @param {{ id:'defense'|'timeout'|'skill'|'sub'|'strategy', target:string, side?:string, slot?:string, bench?:number }} choice
  *   sub: target = 나갈 선수의 칸, bench = 들어올 벤치 선수 번호
+ *   strategy: target = 전략 id, side = 바꾸는 팀 (v1.6)
  */
 export function takeSpecial(match, choice, rules) {
   const next = cloneMatch(match);
@@ -43,6 +45,12 @@ export function takeSpecial(match, choice, rules) {
     addLog(next, rules, `${used.member.player.nameKo} ${title}!${starText}${liftText}`, 'info', null, { kind: 'skill', side: choice.side, actor: choice.slot, skill: used.skill.name, legacy: Boolean(used.skill.legacy), player: used.member.player.nameKo, star: used.star, starName: used.star ? next.teams[next.offense].roster[used.star].player.nameKo : null });
     next.choices.push({ id: 'skill', target: choice.target, side: choice.side, slot: choice.slot });
     return next;
+  } else if (choice.id === 'strategy') {
+    applyStrategy(next, rules, choice.side, choice.target);
+    const strategy = strategyList(rules)[choice.target];
+    addLog(next, rules, `${teamName(choice.side)} 전략 변경: ${strategy.label}`, 'info', null, { kind: 'strategy', side: choice.side, strategy: choice.target, label: strategy.label });
+    next.choices.push({ id: 'strategy', target: choice.target, side: choice.side });
+    return next;
   } else if (choice.id === 'sub') {
     const { out, in: incoming } = applySubstitution(next, rules, choice.side, choice.target, choice.bench);
     addLog(next, rules, `${teamName(choice.side)} 교체 (${choice.target}): ${out.player.nameKo} → ${incoming.player.nameKo}`, 'info', null, { kind: 'sub', side: choice.side, slot: choice.target, outName: out.player.nameKo, inName: incoming.player.nameKo });
@@ -54,6 +62,7 @@ export function takeSpecial(match, choice, rules) {
     const broken = applyTimeout(next, rules, side);
     recoverTimeout(next, rules, side); // 작전 타임에 숨을 돌린다 (v1.3)
     const cut = cutMomentum(next, rules, side); // 상대 흐름을 꺾는다 (v1.4)
+    refreshStrategyChanges(next, rules, [side], rules.strategies?.changes.perTimeout); // 작전 타임에 전략을 다시 짤 기회 (v1.6)
     const cutText = [broken ? `상대 ${broken}-0 런을 끊었어요` : '', cut ? `상대 흐름 -${cut}` : ''].filter(Boolean).join(' · ');
     addLog(next, rules, `${teamName(side)} 작전 타임!${cutText ? ` · ${cutText}` : ''}`, 'info', null, { kind: 'timeout', side, broken, cut });
   }

@@ -12,6 +12,7 @@
     "dunk": 2
   },
   "myTeam": {
+    "strategy": "balanced",
     "name": "MY TEAM",
     "nameKo": "내 팀",
     "color": "#FF8A3D",
@@ -548,6 +549,64 @@
     16,
     8
   ],
+  "strategies": {
+    "_설명": "팀 공격 전략 (v1.6). 확률은 %. mods: actions(슛 · 패스 · 돌파) 또는 plays(전술)에 value. when: afterPass(패스 받은 직후) · noPass(패스 없이) · star(에이스가 공을 잡았을 때) · early(공격 첫 행동)",
+    "_changes": "바꿀 수 있는 횟수: 쿼터가 시작될 때 +perPeriod, 작전 타임 +perTimeout, 최대 max (경기 시작 때 start)",
+    "changes": { "start": 1, "perPeriod": 1, "perTimeout": 1, "max": 2 },
+    "_ai": "상대 AI: 4쿼터부터 trailingAt점 이상 지고 있으면 런앤건, leadingAt점 이상 이기고 있으면 원래 전략으로",
+    "ai": { "minPeriod": 4, "trailingAt": 7, "leadingAt": 10, "chase": "fastBreak" },
+    "list": {
+      "balanced": {
+        "label": "균형",
+        "short": "균형",
+        "desc": "특별한 보정 없이 상황에 맞게 공격해요",
+        "mods": []
+      },
+      "pickAndRoll": {
+        "label": "픽앤롤 중심",
+        "short": "픽앤롤",
+        "desc": "스크린으로 수비를 흔들어요. 픽앤롤 · 픽앤팝 UP, 1대1 전술 DOWN",
+        "mods": [
+          { "plays": ["pickAndRoll", "pickAndPop"], "value": 6 },
+          { "plays": ["isolation", "postUp"], "value": -3 }
+        ]
+      },
+      "motion": {
+        "label": "모션 오펜스",
+        "short": "모션",
+        "desc": "공이 돌수록 강해져요. 패스 · 패스 받은 슛 · 컷 UP, 혼자 하는 공격 DOWN",
+        "mods": [
+          { "actions": ["pass"], "value": 3 },
+          { "actions": ["three", "mid", "layup", "dunk"], "when": "afterPass", "value": 2.5, "note": "패스 받은 슛" },
+          { "plays": ["offBallScreen", "backdoorCut"], "value": 5 },
+          { "plays": ["isolation"], "value": -5 },
+          { "actions": ["three", "mid"], "when": "noPass", "value": -2, "note": "패스 없이" }
+        ]
+      },
+      "isolation": {
+        "label": "아이솔레이션",
+        "short": "아이솔",
+        "desc": "에이스에게 맡겨요. 에이스의 슛 · 돌파 · 1대1 UP, 패스 · 다른 전술 DOWN",
+        "mods": [
+          { "plays": ["isolation", "postUp"], "value": 6 },
+          { "actions": ["three", "mid", "layup", "dunk", "drive"], "when": "star", "value": 2.5, "note": "에이스" },
+          { "actions": ["pass"], "value": -2 },
+          { "plays": ["pickAndRoll", "pickAndPop", "offBallScreen", "backdoorCut"], "value": -3 }
+        ]
+      },
+      "fastBreak": {
+        "label": "런앤건",
+        "short": "런앤건",
+        "desc": "달려요! 속공이 더 자주 나오고 더 강해지고, 빠른 3점도 UP. 대신 코트 위 선수가 더 빨리 지쳐요",
+        "fastBreakChance": 15,
+        "fastBreakBonus": 3,
+        "drainScale": 1.25,
+        "mods": [
+          { "actions": ["three", "layup"], "when": "early", "value": 1.5, "note": "빠른 공격" }
+        ]
+      }
+    }
+  },
   "clutch": {
     "_설명": "클러치 (v1.5). 클러치 타임(flow.clutchPossessions · clutchMargin, 연장전은 항상)에 공 가진 선수의 clutch 수치(players.json)로 슛 · 돌파 보정",
     "_value": "보정 = (clutch - center) × factor (전술은 playShare만큼)",

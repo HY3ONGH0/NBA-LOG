@@ -15,6 +15,7 @@ import { createTraitTags } from './clutchPanel.js';
 import { soundOn } from './sound.js';
 import { createSkillRow, createSkillTags } from './skillPanel.js';
 import { createBenchButton } from './benchPanel.js';
+import { createStrategyButton } from './strategyPanel.js';
 import { staminaOf, tierOf } from '../engine/stamina.js';
 
 /** 확률과 주사위 값 (주사위가 확률보다 작으면 성공) */
@@ -30,14 +31,18 @@ export function optionKey(option) {
 // ---------- 스코어보드 ----------
 export function createScoreboard(match, rules) {
   const awayProfile = getAiProfile(match.teams.away, rules);
-  const awaySub = `원정 · ${rules.ai.styles[awayProfile.style]?.label ?? ''} · AI 실력 ${Math.round(awayProfile.skill * 100)}%`;
+  // 감독 이름 (v1.7)
+  const coachName = (side) => rules.coaches?.[match.teams[side].coach]?.nameKo;
+  const awayCoach = coachName('away') ? ` · 감독 ${coachName('away')}` : '';
+  const awaySub = `원정 · ${rules.ai.styles[awayProfile.style]?.label ?? ''}${awayCoach} · AI 실력 ${Math.round(awayProfile.skill * 100)}%`;
+  const homeCoach = coachName('home') ? ` · 감독 ${coachName('home')}` : '';
   const side = (key) => {
     const team = match.teams[key];
     return el('div', { className: `scoreboard__team scoreboard__team--${key}` }, [
       el('span', { className: 'scoreboard__bar', attrs: { style: `background:${team.color}`, 'aria-hidden': 'true' } }),
       el('span', { className: 'scoreboard__names' }, [
         el('span', { className: 'scoreboard__name num', text: team.name }),
-        el('span', { className: 'scoreboard__sub', text: key === 'home' ? (getState().matchPractice ? '홈 · 연습 경기 (보상 없음)' : '홈 · 내 팀') : awaySub })
+        el('span', { className: 'scoreboard__sub', text: key === 'home' ? (getState().matchPractice ? '홈 · 연습 경기 (보상 없음)' : `홈 · 내 팀${homeCoach}`) : awaySub })
       ]),
       el('span', { className: 'scoreboard__score num', text: String(match.score[key]) })
     ]);
@@ -119,7 +124,7 @@ function createPlaybackControls(view, match, rules) {
       attrs: { type: 'button', disabled: !canCallTimeout(final, rules, 'home') || Boolean(view.meter), title: '상대 흐름(연속 득점)을 끊어요. 공격 · 수비가 시작될 때만 쓸 수 있어요.' }
     });
     timeout.addEventListener('click', () => view.onTimeout());
-    return el('div', { className: 'situation__controls' }, [speedButton, soundButton, timeout, createBenchButton(final, rules, view), createAssistButton(view.onAssist, final.offense === 'away')]);
+    return el('div', { className: 'situation__controls' }, [speedButton, soundButton, timeout, createStrategyButton(final, rules, view), createBenchButton(final, rules, view), createAssistButton(view.onAssist, final.offense === 'away')]);
   }
   const skip = el('button', { className: 'chip-button situation__skip', text: '건너뛰기 ▶▶', attrs: { type: 'button' } });
   skip.addEventListener('click', () => view.onSkip());

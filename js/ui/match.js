@@ -11,6 +11,7 @@ import { takeAction } from '../engine/match.js';
 import { playAiPossessionSteps, prepareAiTurn, chooseAiDefense } from '../engine/ai.js';
 import { chooseAiSubs } from '../engine/bench.js';
 import { createBenchDialog } from './benchPanel.js';
+import { createStrategyDialog } from './strategyPanel.js';
 import { createCourt } from './court.js';
 import { createMatchResult } from './matchResult.js';
 import { createAnimator } from './courtAnimation.js';
@@ -61,6 +62,13 @@ export function renderMatch({ goTo }) {
       if (!view.playing) redraw(view.shown);
     },
     onSub: (slot, index) => substitute(slot, index),
+    // 팀 공격 전략 (v1.6)
+    strategyOpen: false,
+    onStrategy: (open) => {
+      view.strategyOpen = open;
+      if (!view.playing) redraw(view.shown);
+    },
+    onPickStrategy: (id) => pickStrategy(id),
     onAutoSub: (on) => setSetting('autoSub', on),
     shown: null          // 지금 화면에 그려진 경기 상태 (재생 중에는 중간 상태)
   };
@@ -166,6 +174,13 @@ export function renderMatch({ goTo }) {
     proceed(getState().match, { id: 'sub', side: 'home', target: slot, bench: index });
   }
 
+  /** 전략 변경 (v1.6): 주사위 없이 바로, 내 차례는 그대로 이어진다 */
+  function pickStrategy(id) {
+    if (view.playing) return;
+    view.strategyOpen = false;
+    proceed(getState().match, { id: 'strategy', target: id, side: 'home' });
+  }
+
   // 내 공격 · 내 수비를 AI에게 맡기기 (v0.9, 수비 v1.07)
   function assist() {
     if (view.playing || view.meter) return;
@@ -237,6 +252,10 @@ export function renderMatch({ goTo }) {
     if (view.benchOpen && !final.finished && !view.playing) {
       root.append(createBenchDialog(final, rules, view));
       root.querySelector('.bench-dialog .sub-row:not(:disabled)')?.focus();
+    }
+    if (view.strategyOpen && !final.finished && !view.playing) {
+      root.append(createStrategyDialog(final, rules, view));
+      root.querySelector('.strategy-dialog .strategy-row:not(:disabled)')?.focus();
     }
     if (final.finished && !view.playing) {
       root.append(createMatchResult(final, data, { goTo }));

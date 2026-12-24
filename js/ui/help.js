@@ -99,7 +99,25 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '9. 상대 팀과 AI',
+      title: '9. 팀 공격 전략',
+      lines: [
+        `전략 버튼으로 팀 공격 전략을 골라요: ${Object.values(match.strategies.list).map((s) => `${s.label}(${s.desc})`).join(' / ')}.`,
+        '전략은 관련 행동을 강하게, 맞지 않는 행동을 약하게 만들어요. 확률 근거에 보라색 "전략" 칩으로 보여요.',
+        `바꿀 기회: 경기 시작 ${match.strategies.changes.start}번, 쿼터마다 +${match.strategies.changes.perPeriod}, 작전 타임마다 +${match.strategies.changes.perTimeout} (최대 ${match.strategies.changes.max}). 공격 · 수비가 시작될 때(첫 행동 전)만 바꿀 수 있어요.`,
+        '상대 팀도 저마다 전략이 있어요 (경기 고르기 화면에 나와요). 4쿼터에 많이 지고 있으면 상대가 런앤건으로 몰아쳐요!'
+      ]
+    },
+    {
+      title: '10. 감독',
+      lines: [
+        '팀 편성 화면의 "감독" 칸을 눌러 감독을 골라요. 감독은 팀 전체나 특정 포지션(PG~C)을 강하게 해요.',
+        `감독: ${Object.values(match.coaches ?? {}).map((c) => `${c.nameKo}(${c.style})`).join(' · ')}.`,
+        '감독마다 주 전략이 있어요. 경기는 그 전략으로 시작하고, 주 전략을 쓰는 동안 전략의 좋은 효과가 1.5배가 돼요.',
+        '확률 근거에 청록색 ◈ 칩으로 감독 효과가 보여요. 상대 팀에도 감독이 있어요!'
+      ]
+    },
+    {
+      title: '11. 상대 팀과 AI',
       lines: [
         '난이도가 높을수록 상대 선수 레벨이 높고, AI가 기대 득점이 높은 행동을 더 정확하게 골라요.',
         '팀마다 성향이 달라요: 고르게 공격 · 3점슛 위주 · 골밑 위주 · 에이스 위주.',
@@ -107,7 +125,7 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '10. 보상과 성장',
+      title: '12. 보상과 성장',
       lines: [
         `이기면 난이도에 따라 ${rewards.coin['1'].win}~${rewards.coin['4'].win} Coin, 져도 ${rewards.coin['1'].loss}~${rewards.coin['4'].loss} Coin을 받아요. Shard도 함께 받아요.`,
         `팀마다 처음 이기면 첫 승 보너스 +${rewards.firstWinBonus.coin} Coin · +${rewards.firstWinBonus.shard} Shard!`,
@@ -116,7 +134,7 @@ export function renderHelp({ goTo }) {
       ]
     },
     {
-      title: '11. 카드 모으기',
+      title: '13. 카드 모으기',
       lines: [
         '팩 상점에서 Coin으로 팩을 열어 카드를 모아요. 이미 가진 카드가 나오면 Shard와 중복 카드가 쌓여요.',
         '카드 상세에서 Shard로 훈련하고, 중복 카드로 한계 돌파를 하면 카드가 HOLO → PRISM → EX로 화려해져요.',

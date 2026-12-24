@@ -16,6 +16,7 @@ import { createStamina, drainAction } from './stamina.js';
 import { createConfidence } from './mental.js';
 import { emptyLine } from './bench.js';
 import { takeSpecial, cloneMatch, SPECIAL_IDS } from './specialActions.js';
+import { createStrategy } from './strategy.js';
 
 // 화면 코드가 예전처럼 match.js에서 가져다 쓸 수 있게
 export { getPeriodLength, getClockSeconds, getPeriodName, formatClock } from './matchClock.js';
@@ -68,6 +69,8 @@ export function createMatch(teams, rules, seed) {
     stamina: createStamina(teams, rules),
     confidence: createConfidence(teams, rules), // 선수별 자신감 (v1.4 mental.js)
     momentum: 0,           // 흐름 게이지: +면 홈, -면 원정 (v1.4)
+    // 팀 공격 전략 { home, away } · 남은 변경 기회 { home, away } (v1.6 strategy.js)
+    ...createStrategy(teams, rules),
     benchBox: { home: (teams.home.bench ?? []).map(() => emptyLine()), away: (teams.away.bench ?? []).map(() => emptyLine()) },
     played: { home: Object.values(teams.home.roster).map((m) => m.card.cardId), away: Object.values(teams.away.roster).map((m) => m.card.cardId) },
     starters: { home: startersOf(teams.home), away: startersOf(teams.away) }, // 칸별 처음 주전 (AI가 쉬던 주전을 다시 넣을 때)

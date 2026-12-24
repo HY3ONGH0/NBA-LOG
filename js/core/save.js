@@ -15,7 +15,7 @@ export function setActiveSaveKey(key) {
 export function getActiveSaveKey() {
   return activeKey;
 }
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /**
  * 버전별 변환 함수. 저장 구조가 바뀌면 여기에 한 단계씩 추가한다.
@@ -25,7 +25,9 @@ const MIGRATIONS = {
   // v1.0: 경기 전적이 생겼다
   2: (save) => ({ ...save, records: createRecords() }),
   // v1.3: 라인업에 벤치 칸(B1~B3)이 생겼다. 기본 벤치 카드(config.economy.starterBench)를 없으면 지급하고 벤치에 앉힌다
-  3: (save, config, data) => migrateBench(save, config, data)
+  3: (save, config, data) => migrateBench(save, config, data),
+  // v1.7: 감독이 생겼다. 처음 감독(config.economy.starterCoach)을 앉힌다
+  4: (save, config) => ({ ...save, coach: save.coach ?? config?.economy?.starterCoach ?? null })
 };
 
 function migrateBench(save, config, data) {
@@ -76,6 +78,7 @@ export function createNewSave(config) {
     seed: createSeed(),
     collection: { cards, coin: economy.startingCoin, shard: 0, packsOpened: 0 },
     lineup,
+    coach: economy.starterCoach ?? null, // 감독 (v1.7)
     records: createRecords(),
     currentRun: null,
     settings: {}
@@ -167,6 +170,7 @@ export function normalizeSave(save, config, data) {
     seed: Number.isInteger(save.seed) ? save.seed >>> 0 : fresh.seed,
     collection,
     lineup,
+    coach: save.coach && data.coachesById?.[save.coach] ? save.coach : fresh.coach, // 없는 감독이면 처음 감독
     records: normalizeRecords(save.records),
     settings: { ...(save.settings ?? {}) }
   };

@@ -9,6 +9,7 @@ import { createCardView, describeCard } from './cardView.js';
 import { openCardDetail } from './cardDetail.js';
 import { createCandidates, FIT_TEXT, slotName } from './lineupCandidates.js';
 import { createSynergyPanel } from './synergyPanel.js';
+import { createCoachBox } from './coachPanel.js';
 
 /**
  * 팀 편성 화면을 만든다. 상태가 바뀌면 화면 안쪽만 다시 그린다.
@@ -35,7 +36,7 @@ export function renderLineup({ goTo }) {
     const result = validateLineup(state.lineup, state.data);
     content.replaceChildren(
       el('div', { className: 'lineup__main' }, [
-        createSummary(result, state.data),
+        createSummary(result, state.data, redraw),
         createSlots(state, view, redraw),
         createBench(state, view, redraw), // 벤치 3칸 (v1.3)
         createSynergyPanel(state.lineup, state.data), // 시너지 · 팀 케미 (v1.2)
@@ -57,7 +58,7 @@ function createBackButton(goTo) {
 }
 
 // ---------- 위쪽 요약: 총 코스트 ----------
-function createSummary(result, data) {
+function createSummary(result, data, redraw) {
   const percent = Math.min(100, (result.totalCost / result.costLimit) * 100);
   const meterClass = result.isOverCost ? 'meter__fill meter__fill--over' : 'meter__fill';
   const teamOvr = getTeamOvr(getState().lineup, data, getEffectiveCard);
@@ -79,10 +80,7 @@ function createSummary(result, data) {
       el('span', { className: 'stat-box__label', text: '팀 평균 OVR' }),
       el('span', { className: 'stat-box__value num', text: teamOvr === null ? '-' : String(teamOvr) })
     ]),
-    el('div', { className: 'stat-box' }, [
-      el('span', { className: 'stat-box__label', text: '감독' }),
-      el('span', { className: 'stat-box__soon', text: '준비 중 · v1.7' })
-    ])
+    createCoachBox(redraw) // 감독 (v1.7)
   ]);
 }
 

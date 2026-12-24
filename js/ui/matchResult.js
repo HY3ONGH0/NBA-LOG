@@ -103,5 +103,5 @@ function rebuildHome(match, data) {
   // 처음 라인업 (v1.3: 교체로 칸 주인이 바뀌었어도 경기 전 라인업 · 벤치 그대로)
   const lineup = { ...(match.teams.home.lineup ?? {}) };
   if (!match.teams.home.lineup) for (const [slot, member] of Object.entries(match.teams.home.roster)) lineup[slot] = member.card.cardId;
-  return buildMyTeam(lineup, getEffectiveCard, data, data.match);
+  return buildMyTeam(lineup, getEffectiveCard, data, data.match, getState().save.coach);
 }

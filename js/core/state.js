@@ -113,6 +113,11 @@ export function setLineupSlot(position, cardId) {
   state.confirmedLineup = null; // 바꾸면 다시 확정해야 한다
 }
 
+/** 감독을 바꾼다 (v1.7) */
+export function setCoach(coachId) {
+  commit({ ...state.save, coach: coachId });
+}
+
 export function confirmLineup() {
   state.confirmedLineup = { ...state.save.lineup };
 }

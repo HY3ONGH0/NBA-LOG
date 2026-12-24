@@ -31,14 +31,18 @@ export function optionKey(option) {
 // ---------- 스코어보드 ----------
 export function createScoreboard(match, rules) {
   const awayProfile = getAiProfile(match.teams.away, rules);
-  const awaySub = `원정 · ${rules.ai.styles[awayProfile.style]?.label ?? ''} · AI 실력 ${Math.round(awayProfile.skill * 100)}%`;
+  // 감독 이름 (v1.7)
+  const coachName = (side) => rules.coaches?.[match.teams[side].coach]?.nameKo;
+  const awayCoach = coachName('away') ? ` · 감독 ${coachName('away')}` : '';
+  const awaySub = `원정 · ${rules.ai.styles[awayProfile.style]?.label ?? ''}${awayCoach} · AI 실력 ${Math.round(awayProfile.skill * 100)}%`;
+  const homeCoach = coachName('home') ? ` · 감독 ${coachName('home')}` : '';
   const side = (key) => {
     const team = match.teams[key];
     return el('div', { className: `scoreboard__team scoreboard__team--${key}` }, [
       el('span', { className: 'scoreboard__bar', attrs: { style: `background:${team.color}`, 'aria-hidden': 'true' } }),
       el('span', { className: 'scoreboard__names' }, [
         el('span', { className: 'scoreboard__name num', text: team.name }),
-        el('span', { className: 'scoreboard__sub', text: key === 'home' ? (getState().matchPractice ? '홈 · 연습 경기 (보상 없음)' : '홈 · 내 팀') : awaySub })
+        el('span', { className: 'scoreboard__sub', text: key === 'home' ? (getState().matchPractice ? '홈 · 연습 경기 (보상 없음)' : `홈 · 내 팀${homeCoach}`) : awaySub })
       ]),
       el('span', { className: 'scoreboard__score num', text: String(match.score[key]) })
     ]);

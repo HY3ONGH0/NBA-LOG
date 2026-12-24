@@ -27,12 +27,14 @@
 //   쓴 공격 동안만 effects가 켜진다. 이름이 apply로 시작하는 함수는 match를 직접 바꾼다.
 //   (v1.5: 액티브 스킬 사용 · 남은 횟수는 activeSkills.js로 옮겼다. Legacy도 액티브 스킬처럼 처리한다)
 // v1.2: 시너지 · 팀 케미(synergy.js)의 효과도 같은 해석기로 처리한다. (칩 아이콘 ⚭, 희귀도 배율 없음)
+// v1.7: 감독(coach.js)의 효과도 같은 해석기로 처리한다. (칩 아이콘 ◈, 희귀도 배율 없음)
 // =========================================
 import { isClutch } from './flow.js';
 import { findStar } from './defense.js';
 import { openOf, openInfo, setOpen } from './movement.js';
 import { getPeriodLength } from './matchClock.js';
 import { synergyEffectsFor, capSynergies } from './synergy.js';
+import { coachEffectsFor, coachValue, coachSynergyCap } from './coach.js';
 
 const SHOTS = ['three', 'mid', 'layup', 'dunk'];
 
@@ -60,9 +62,13 @@ export function liveEffects(match, rules, side, slot, type) {
     for (const effect of skill.effects ?? []) if (effect.type === type) found.push({ skill, effect, member, slot, scale, kind: 'skill', icon: '✦' });
   }
   if (rules.synergies) {
+    const synergyScale = coachValue(match, rules, side, 'synergyScale', 1); // 필 잭슨 (v1.7)
     for (const { syn, effect } of synergyEffectsFor(match, rules, side, slot, type)) {
-      found.push({ skill: { name: syn.name, skillId: syn.id }, effect, member, slot, scale: 1, kind: 'synergy', icon: '⚭', slots: syn.slots });
+      found.push({ skill: { name: syn.name, skillId: syn.id }, effect, member, slot, scale: synergyScale, kind: 'synergy', icon: '⚭', slots: syn.slots });
     }
+  }
+  for (const { coach, effect } of coachEffectsFor(match, rules, side, slot, type)) {
+    found.push({ skill: { name: `감독 ${coach.nameKo}`, skillId: `coach_${coach.coachId}` }, effect, member, slot, scale: 1, kind: 'coach', icon: '◈' });
   }
   return found;
 }
@@ -120,7 +126,7 @@ function other(side) {
  * @returns {{ kind:'skill', label:string, value:number, skill:string }[]}
  */
 export function skillModifiers(match, rules, id, isPlay = false) {
-  if (!rules.skills && !rules.synergies) return [];
+  if (!rules.skills && !rules.synergies && !rules.coaches) return [];
   const side = match.offense;
   const team = match.teams[side];
   const modifiers = [];
@@ -147,7 +153,7 @@ export function skillModifiers(match, rules, id, isPlay = false) {
     for (const { skill, effect, member, scale, kind, icon, slots } of liveEffects(match, rules, side, match.lastPasser, 'assist')) {
       if (effect.membersOnly && !slots?.includes(match.ball)) continue; // 시너지 멤버끼리 주고받은 패스만
       if (matchesAction(effect, id) && conditionMet(effect.when, match, rules, match.lastPasser)) {
-        add(valueOf(effect, match, rules, scale), kind === 'synergy' ? `⚭ ${skill.name} (${member.player.nameKo} 패스)` : `✦ ${member.player.nameKo}의 ${skill.name}${noteOf(effect, match, rules)}`, skill, kind, icon);
+        add(valueOf(effect, match, rules, scale), kind === 'synergy' || kind === 'coach' ? `${icon} ${skill.name} (${member.player.nameKo} 패스)` : `✦ ${member.player.nameKo}의 ${skill.name}${noteOf(effect, match, rules)}`, skill, kind, icon);
       }
     }
   }
@@ -174,11 +180,11 @@ export function skillModifiers(match, rules, id, isPlay = false) {
     for (const { skill, effect, member, scale, kind, icon, slots } of liveEffects(match, rules, defSide, slot, 'defense')) {
       if (effect.scope === 'star' && match.ball !== star) continue;
       if (matchesAction(effect, id, isPlay) && conditionMet(effect.when, match, rules, slot)) {
-        add(valueOf(effect, match, rules, scale), kind === 'synergy' ? `상대 ⚭ ${skill.name}` : `상대 ✦ ${member.player.nameKo}의 ${skill.name}${effect.scope === 'star' ? ' (에이스 전담)' : ''}`, skill, kind, icon);
+        add(valueOf(effect, match, rules, scale), kind === 'synergy' || kind === 'coach' ? `상대 ${icon} ${skill.name}${noteOf(effect, match, rules)}` : `상대 ✦ ${member.player.nameKo}의 ${skill.name}${effect.scope === 'star' ? ' (에이스 전담)' : ''}`, skill, kind, icon);
       }
     }
   }
-  return capSynergies(modifiers, rules.synergies?.cap);
+  return capSynergies(modifiers, coachSynergyCap(match, rules, rules.synergies?.cap));
 }
 
 /**
@@ -188,7 +194,7 @@ export function skillModifiers(match, rules, id, isPlay = false) {
  */
 export function blockSkills(match, rules, actionId) {
   const result = { bonus: {}, resist: 0 };
-  if (!rules.skills && !rules.synergies) return result;
+  if (!rules.skills && !rules.synergies && !rules.coaches) return result;
   const defSide = other(match.offense);
   for (const slot of Object.keys(match.teams[defSide].roster)) {
     for (const { skill, effect, member, scale, kind, icon, slots } of liveEffects(match, rules, defSide, slot, 'block')) {
@@ -209,7 +215,7 @@ export function blockSkills(match, rules, actionId) {
  */
 export function reboundSkills(match, rules, side) {
   const result = { chance: 0, weights: {}, names: [] };
-  if (!rules.skills && !rules.synergies) return result;
+  if (!rules.skills && !rules.synergies && !rules.coaches) return result;
   for (const slot of Object.keys(match.teams[side].roster)) {
     for (const { skill, effect, member, scale, kind, icon, slots } of liveEffects(match, rules, side, slot, 'rebound')) {
       result.chance += valueOf(effect, match, rules, scale);
@@ -223,7 +229,7 @@ export function reboundSkills(match, rules, side) {
 /** 골밑 득점 선수의 앤드원 · 자유투 보너스 */
 export function finishSkills(match, rules, slot) {
   const result = { andOne: 0, freeThrow: 0, names: [] };
-  if (!rules.skills && !rules.synergies) return result;
+  if (!rules.skills && !rules.synergies && !rules.coaches) return result;
   for (const type of ['andOne', 'freeThrow']) {
     for (const { skill, effect, member, scale, kind, icon, slots } of liveEffects(match, rules, match.offense, slot, type)) {
       result[type] += valueOf(effect, match, rules, scale);
@@ -235,7 +241,7 @@ export function finishSkills(match, rules, slot) {
 
 /** 수비 성공 뒤 기세를 올리는 선수 (side 팀, 없으면 null) */
 export function stopSurge(match, rules, side) {
-  if (!rules.skills && !rules.synergies) return null;
+  if (!rules.skills && !rules.synergies && !rules.coaches) return null;
   for (const slot of Object.keys(match.teams[side].roster)) {
     const [found] = liveEffects(match, rules, side, slot, 'stop');
     if (found) return { side, slot, name: found.member.player.nameKo, skill: found.skill.name, value: valueOf(found.effect, match, rules, found.scale) };

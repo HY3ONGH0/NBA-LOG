@@ -32,3 +32,50 @@
 @media (max-width: 720px) {
   .strategy-list { grid-template-columns: 1fr; }
 }
+
+/* ---------- 감독 (v1.7) ---------- */
+.chip-b--coach { border-color: #3fb6a8; color: #8fe3d8; }
+.coach-box {
+  color: var(--text);
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.coach-box:hover { border-color: #3fb6a8; }
+.coach-box__name { font-size: 20px; font-weight: 700; line-height: 1.2; }
+.coach-box .stat-box__row { gap: 6px; }
+.coach-box__style { color: #8fe3d8; font-size: 11px; }
+
+.coach-dialog__box { width: min(900px, 100%); }
+.coach-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.coach-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  background: #0f131c;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.coach-row:hover { border-color: #3fb6a8; }
+.coach-row.is-current { border-color: #3fb6a8; background: #0e1f1e; }
+.coach-row__head { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.coach-row__name { font-size: 15px; font-weight: 700; }
+.coach-row__en { color: var(--text-muted); font-size: 11px; }
+.coach-row__style { color: #8fe3d8; font-weight: 700; }
+.coach-row__desc { color: var(--text-muted); }
+.coach-row__lines { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 0; padding-left: 14px; color: #f0b35a; }
+.coach-tag { color: #8fe3d8; }
+
+@media (max-width: 900px) {
+  .coach-list { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .coach-list { grid-template-columns: 1fr; }
+}

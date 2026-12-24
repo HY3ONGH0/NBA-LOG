@@ -1,6 +1,6 @@
 [
   {
-    "teamId": "northside", "strategy": "balanced",
+    "teamId": "northside", "coach": "spoelstra", "strategy": "balanced",
     "name": "NORTHSIDE WOLVES",
     "nameKo": "노스사이드 울브스",
     "difficulty": 1,
@@ -32,7 +32,7 @@
     "bench": [{ "cardId": "curry_2010_rookie", "level": 1 }, { "cardId": "bryant_1997_rookie", "level": 1 }, { "cardId": "embiid_2018_allstar", "level": 1 }]
   },
   {
-    "teamId": "harbor", "strategy": "motion",
+    "teamId": "harbor", "coach": "kerr", "strategy": "motion",
     "name": "HARBOR CITY GULLS",
     "nameKo": "하버시티 걸스",
     "difficulty": 2,
@@ -64,7 +64,7 @@
     "bench": [{ "cardId": "allen_1997_rookie", "level": 3 }, { "cardId": "green_2013_rookie", "level": 3 }, { "cardId": "embiid_2018_allstar", "level": 2 }]
   },
   {
-    "teamId": "ironwood", "strategy": "pickAndRoll",
+    "teamId": "ironwood", "coach": "auerbach", "strategy": "pickAndRoll",
     "name": "IRONWOOD BEARS",
     "nameKo": "아이언우드 베어스",
     "difficulty": 3,
@@ -96,7 +96,7 @@
     "bench": [{ "cardId": "curry_2010_rookie", "level": 4 }, { "cardId": "allen_1997_rookie", "level": 4 }, { "cardId": "duncan_1998_rookie", "level": 3 }]
   },
   {
-    "teamId": "skyline", "strategy": "isolation",
+    "teamId": "skyline", "coach": "jackson", "strategy": "isolation",
     "name": "SKYLINE KINGS",
     "nameKo": "스카이라인 킹스",
     "difficulty": 4,

@@ -40,6 +40,7 @@ const ROADMAP = [
   { version: 'v1.5', title: 'Clutch · Personality · Legacy' },
   { version: 'v1.6', title: '전략: Pick & Roll · Motion · Isolation · Fast Break' },
   { version: 'v1.7', title: '감독' },
+  { version: 'v1.8', title: '홈코트' },
   { version: 'v2.0', title: '로그라이크 런' }
 ];
 

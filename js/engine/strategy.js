@@ -9,6 +9,7 @@
 // 이름이 apply · refresh로 시작하는 함수는 match를 직접 바꾼다.
 // =========================================
 import { findStar } from './defense.js';
+import { coachOf, coachValue, strategyBoostOf } from './coach.js';
 
 const SIDES = ['home', 'away'];
 
@@ -33,10 +34,12 @@ export function createStrategy(teams, rules) {
   const strategy = {};
   const changes = {};
   for (const side of SIDES) {
-    strategy[side] = list[teams[side].strategy] ? teams[side].strategy : 'balanced';
+    // 팀 전략이 없으면 감독이 잘 쓰는 전략으로 시작 (v1.7)
+    const favored = rules.coaches?.[teams[side].coach]?.favoredStrategy;
+    strategy[side] = list[teams[side].strategy] ? teams[side].strategy : list[favored] ? favored : 'balanced';
     changes[side] = rules.strategies?.changes.start ?? 0;
   }
-  return { strategy, strategyChanges: changes };
+  return { strategy, startStrategy: { ...strategy }, strategyChanges: changes };
 }
 
 /** 남은 전략 변경 기회 */
@@ -79,33 +82,35 @@ function whenMet(when, match) {
 
 /**
  * 전략 보정 (probability.js가 부른다)
- * @param {number} [boost] - 감독이 이 전략을 잘 쓰면 배수 (v1.7)
+ * 감독이 이 전략을 잘 쓰면 좋은 효과(+)가 x배 (v1.7, coach.strategyBoost). 이름 뒤에 ◈
  * @returns {{kind:'strategy', label:string, value:number}[]}
  */
-export function strategyModifiers(match, rules, id, isPlay = false, boost = 1) {
+export function strategyModifiers(match, rules, id, isPlay = false) {
   const strategy = strategyOf(match, rules, match.offense);
   if (!strategy) return [];
+  const boost = strategyBoostOf(match, rules, match.offense, strategyIdOf(match, match.offense));
+  const mark = boost !== 1 ? ` ◈${coachOf(match, rules, match.offense).nameKo}` : '';
   const modifiers = [];
   for (const mod of strategy.mods ?? []) {
     const list = isPlay ? mod.plays : mod.actions;
     if (!list?.includes(id) || !whenMet(mod.when, match)) continue;
     const value = Math.round(mod.value * (mod.value > 0 ? boost : 1) * 10) / 10;
-    modifiers.push({ kind: 'strategy', label: `전략: ${strategy.short}${mod.note ? ` (${mod.note})` : ''}`, value });
+    modifiers.push({ kind: 'strategy', label: `전략: ${strategy.short}${mod.note ? ` (${mod.note})` : ''}${value > 0 ? mark : ''}`, value });
   }
   if (!isPlay && match.fastBreak && strategy.fastBreakBonus && ['three', 'mid', 'layup', 'dunk'].includes(id)) {
-    modifiers.push({ kind: 'strategy', label: `전략: ${strategy.short} (속공)`, value: strategy.fastBreakBonus });
+    modifiers.push({ kind: 'strategy', label: `전략: ${strategy.short} (속공)${mark}`, value: Math.round(strategy.fastBreakBonus * boost * 10) / 10 });
   }
   return modifiers;
 }
 
 /** 속공 확률 보너스 (공을 잡은 팀의 전략) */
 export function fastBreakChanceBonus(match, rules, side) {
-  return strategyOf(match, rules, side)?.fastBreakChance ?? 0;
+  return (strategyOf(match, rules, side)?.fastBreakChance ?? 0) + coachValue(match, rules, side, 'fastBreakChance', 0); // 팻 라일리 (v1.7)
 }
 
 /** 코트 위 체력 소모 배수 (런앤건은 더 지친다) */
 export function drainScaleOf(match, rules, side) {
-  return strategyOf(match, rules, side)?.drainScale ?? 1;
+  return (strategyOf(match, rules, side)?.drainScale ?? 1) * coachValue(match, rules, side, 'drainScale', 1); // 스포엘스트라 (v1.7)
 }
 
 /**
@@ -119,7 +124,7 @@ export function chooseAiStrategy(match, rules, side) {
   const other = side === 'home' ? 'away' : 'home';
   const diff = match.score[side] - match.score[other];
   const current = strategyIdOf(match, side);
-  const home = strategyList(rules)[match.teams[side].strategy] ? match.teams[side].strategy : 'balanced';
+  const home = match.startStrategy?.[side] ?? 'balanced';
   let target = null;
   if (diff <= -policy.trailingAt) target = policy.chase;
   else if (diff >= policy.leadingAt) target = home;

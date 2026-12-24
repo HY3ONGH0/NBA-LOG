@@ -128,6 +128,8 @@
     ],
     "_starterBench": "v1.3: 처음 받는 벤치 카드 3장 (예전 저장 데이터에도 saveVersion 3 변환 때 없으면 지급)",
     "starterBench": ["curry_2010_rookie", "thompson_2013_sophomore", "duncan_1998_rookie"],
+    "_starterCoach": "v1.7: 처음 감독 (예전 저장 데이터에도 saveVersion 4 변환 때 이 감독)",
+    "starterCoach": "popovich",
     "starterLineup": {
       "PG": "doncic_2019_rookie",
       "SG": "allen_1997_rookie",

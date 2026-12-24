@@ -14,6 +14,7 @@ import { clamp } from './probability.js';
 import { reboundSkills, stopSurge } from './skills.js';
 import { drainPossession, recoverPeriod } from './stamina.js';
 import { decayMomentum, driftConfidence } from './mental.js';
+import { refreshStrategyChanges } from './strategy.js';
 
 /** 공격 시작: 기본 대형으로 서고, 공 없는 선수들이 한 번 움직인다 (v1.06) */
 export function setUpPossession(match, rules) {
@@ -152,6 +153,7 @@ export function endPossession(match, rules, steal = null) {
   driftConfidence(match, rules); // 자신감은 보통 쪽으로 조금 돌아온다 (v1.4)
   match.period += 1;
   match.periodPossessions = 0;
+  refreshStrategyChanges(match, rules, ['home', 'away'], rules.strategies?.changes.perPeriod); // 쿼터마다 전략을 바꿀 기회 (v1.6)
   // 홀수 쿼터는 홈, 짝수 쿼터는 원정이 먼저 공격
   match.offense = match.period % 2 === 1 ? 'home' : 'away';
   addLog(match, rules, `${label} 종료 · ${match.score.home}-${match.score.away}${match.period > rules.periods ? ' · 연장전!' : ''}`, 'end', null, { kind: 'period', label, overtime: match.period > rules.periods });

@@ -49,6 +49,7 @@ export function renderMatchSelect({ goTo }) {
           el('h2', { className: 'opponent__name num', text: teamDef.name }),
           el('p', { className: 'opponent__sub', text: `${teamDef.nameKo} · 팀 OVR ${ovr}` }),
           el('p', { className: 'opponent__ai', text: `AI 성향: ${data.match.ai.styles[teamDef.style]?.label ?? teamDef.style} · AI 실력 ${Math.round((data.match.ai.skillByDifficulty[teamDef.difficulty] ?? 0.5) * 100)}%` }),
+          el('p', { className: 'opponent__ai', text: `공격 전략: ${data.match.strategies?.list[teamDef.strategy]?.label ?? '균형'}` }),
           createTeamRecord(teamDef, data),
           el('p', { className: 'opponent__roster', text: data.config.positions.map((p) => `${p} ${team.roster[p].player.nameKo}`).join(' · ') }),
           createOpponentSynergies(team, data), // v1.2

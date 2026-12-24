@@ -257,6 +257,7 @@ export function createAnimator({ speed = 'normal' } = {}) {
     else if (event.kind === 'fastBreak') await events.playFastBreak(entry, event);
     else if (event.kind === 'timeout') await events.playTimeout(entry, event);
     else if (event.kind === 'scheme') await events.playScheme(entry, event);
+    else if (event.kind === 'strategy') await events.playStrategy(entry, event);
     else if (event.kind === 'skill') await events.playSkill(entry, event);
     else if (event.kind === 'sub') await banner('교체', `${who(event.side)} ${event.outName} → ${event.inName}`, 'info', 700); // v1.3
     if (event.kind === 'period' || event.kind === 'end') playSound('buzzer');

@@ -8,6 +8,7 @@
 // 3) 실력(skill) 확률로 가장 점수가 높은 행동을 고르고, 아니면 점수 비율대로 무작위로 고른다.
 // 무작위는 rng.js 시드 난수라서 같은 시드면 AI도 같은 선택을 한다.
 // =========================================
+import { chooseAiStrategy } from './strategy.js';
 import { createRng, hashSeed } from '../core/rng.js';
 import { getActionOptions } from './probability.js';
 import { takeAction } from './match.js';
@@ -121,7 +122,7 @@ export function wantsTimeout(match, rules, side) {
 }
 
 /**
- * 공격이 시작될 때 AI 팀이 정할 것: 작전 타임, 교체(v1.3), 액티브 스킬, 수비 작전 (v1.07)
+ * 공격이 시작될 때 AI 팀이 정할 것: 작전 타임, 전략(v1.6), 교체(v1.3), 액티브 스킬, 수비 작전 (v1.07)
  * @param {string[]} aiSides - AI가 맡은 팀 ('home' · 'away')
  * @param {string[]} [subSides] - AI가 교체를 해 줄 팀 (기본: aiSides. 화면에서 '자동 교체'를 켜면 내 팀도)
  */
@@ -138,6 +139,11 @@ export function prepareAiTurn(match, rules, aiSides = ['home', 'away'], subSides
   const defense = current.offense === 'home' ? 'away' : 'home';
   for (const side of [current.offense, defense]) {
     if (aiSides.includes(side) && wantsTimeout(current, rules, side)) push({ id: 'timeout', target: side });
+  }
+  // 전략 변경 (v1.6): 4쿼터에 많이 지고 있으면 런앤건
+  for (const side of [current.offense, defense]) {
+    const choice = aiSides.includes(side) ? chooseAiStrategy(current, rules, side) : null;
+    if (choice) push(choice);
   }
   // 교체 (v1.3): 지친 선수는 쉬게, 쉬던 좋은 선수는 다시 코트로
   for (const side of [current.offense, defense]) {
